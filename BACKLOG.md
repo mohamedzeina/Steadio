@@ -56,7 +56,8 @@ These shape the plan. Each has an item below.
 
 Done when `steadio watch` shows devices connecting and disconnecting live, and `steadio set` changes the defaults.
 
-- [ ] **S-10 List devices.** Name, UID, input/output, channel counts, transport type (built-in, USB, Bluetooth, HDMI/DisplayPort, AirPlay, virtual, aggregate). Accept: `steadio list` matches what Sound settings shows, plus transport.
+- [x] **S-10 List devices.** Name, UID, input/output, channel counts, transport type (built-in, USB, Bluetooth, HDMI/DisplayPort, AirPlay, virtual, aggregate). Accept: `steadio list` matches what Sound settings shows, plus transport.
+  - *Finding:* on macOS 26, Bluetooth headsets show up as **two devices**, `<address>:output` and `<address>:input`, each with its own UID. "The AirPods" in the UI therefore maps to two UIDs, and mic pinning (M4) only has to manage the `:input` one. An iPhone also appears as a mic through Continuity.
 - [ ] **S-11 Read the current defaults** for output, input and system sounds (alerts).
 - [ ] **S-12 Set the defaults.** Accept: `steadio set output <name or UID>` switches output and Sound settings reflects it.
 - [ ] **S-13 Watch for changes.** Device list changes and default-device changes as an `AsyncStream`, built on CoreAudio property listeners. Accept: `steadio watch` prints connect/disconnect and default changes within a second.
