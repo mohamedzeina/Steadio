@@ -4,20 +4,24 @@ import SwiftUI
 
 /// The settings window (S-23). Devices and Rules fill in with M3 and M5.
 struct SettingsView: View {
-    let state: AppState
+    @Bindable var state: AppState
 
     var body: some View {
-        TabView {
+        TabView(selection: $state.settingsTab) {
             GeneralTab(state: state)
                 .tabItem { Label("General", systemImage: "gearshape") }
+                .tag(SettingsTab.general)
             DevicesTab(state: state)
                 .tabItem { Label("Devices", systemImage: "hifispeaker.2") }
+                .tag(SettingsTab.devices)
             RulesTab()
                 .tabItem { Label("Rules", systemImage: "list.bullet.rectangle") }
+                .tag(SettingsTab.rules)
             AboutTab()
                 .tabItem { Label("About", systemImage: "info.circle") }
+                .tag(SettingsTab.about)
         }
-        .frame(width: 560, height: 440)
+        .frame(width: 560, height: 540)
     }
 }
 
@@ -57,8 +61,8 @@ private struct GeneralTab: View {
 /// Rank devices per role (S-33). Steadio uses the highest-ranked one
 /// that's connected; unranked devices are never chosen automatically.
 private struct DevicesTab: View {
-    let state: AppState
-    @State private var role: DefaultRole = .output
+    @Bindable var state: AppState
+    private var role: DefaultRole { state.devicesRole }
 
     var body: some View {
         let ranked = state.settings.ranked(role, connected: state.menu.devices)
@@ -66,7 +70,7 @@ private struct DevicesTab: View {
 
         Form {
             Section {
-                Picker("Devices for", selection: $role) {
+                Picker("Devices for", selection: $state.devicesRole) {
                     Text("Output").tag(DefaultRole.output)
                     Text("Input").tag(DefaultRole.input)
                 }
@@ -185,85 +189,6 @@ private struct RankedRow: View {
         .disabled(disabled)
         .help(help)
     }
-}
-
-/// The device's picture on a coloured tile, like System Settings rows.
-private struct DeviceTile: View {
-    let device: AudioDevice
-    let role: DefaultRole
-
-    var body: some View {
-        Image(systemName: symbol(for: device, role: role))
-            .font(.system(size: 14, weight: .medium))
-            .foregroundStyle(.white)
-            .frame(width: 28, height: 28)
-            .background(tint.gradient, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
-    }
-
-    private var tint: Color {
-        switch device.transport {
-        case .builtIn: .gray
-        case .bluetooth, .bluetoothLE: .blue
-        case .hdmi, .displayPort, .thunderbolt: .purple
-        case .airPlay: .teal
-        case .usb, .pci, .fireWire: .orange
-        case .continuityCamera: .green
-        case .virtual, .aggregate: .indigo
-        case .unknown: role == .input ? .orange : .blue
-        }
-    }
-}
-
-private struct DeviceText: View {
-    enum Status {
-        case inUse, connected, offline
-        var label: String {
-            switch self {
-            case .inUse: "In use"
-            case .connected: "Connected"
-            case .offline: "Not connected"
-            }
-        }
-    }
-
-    let name: String
-    let status: Status
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 1) {
-            Text(name)
-                .lineLimit(1)
-                .foregroundStyle(status == .offline ? .secondary : .primary)
-            HStack(spacing: 4) {
-                if status == .inUse {
-                    Circle().fill(.green).frame(width: 6, height: 6)
-                }
-                Text(status.label)
-            }
-            .font(.caption)
-            .foregroundStyle(.secondary)
-        }
-    }
-}
-
-private extension View {
-    /// Glass buttons on macOS 26 and later, bordered before.
-    @ViewBuilder
-    func modernButtonStyle() -> some View {
-        if #available(macOS 26, *) {
-            buttonStyle(.glass)
-        } else {
-            buttonStyle(.bordered)
-        }
-    }
-}
-
-/// The symbol for a device row: the output's picture, or a mic.
-private func symbol(for device: AudioDevice?, role: DefaultRole) -> String {
-    guard role == .output else { return device?.transport == .continuityCamera ? "iphone" : "mic.fill" }
-    return symbolNames(forOutput: device).first {
-        NSImage(systemSymbolName: $0, accessibilityDescription: nil) != nil
-    } ?? "speaker.wave.2"
 }
 
 private struct RulesTab: View {

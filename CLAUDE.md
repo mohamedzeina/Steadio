@@ -29,7 +29,7 @@ Steadio is a macOS menu bar app that keeps audio devices where the user wants th
   - `Settings.swift`: `Settings`, `SettingsStore` (JSON in Application Support) and priority-editing helpers.
   - `CoreAudio/`: the real implementation (`CoreAudioSystem`), typed property wrappers, and the property listeners behind `events()`.
 - `Sources/steadio`: the command-line tool (`main.swift`).
-- `Sources/SteadioApp`: the SwiftUI menu bar app (`AppState.swift` owns the shared models, settings and the switcher; `SteadioApp.swift` menu and icon, `SettingsView.swift`, `LoginItem.swift`). A menu bar app isn't active, so opening Settings must raise the window itself (see `SettingsButton`). `scripts/bundle-app.sh` builds `build/Steadio.app` (Info.plist in `scripts/`, icon from `Design/`).
+- `Sources/SteadioApp`: the SwiftUI menu bar app (`AppState.swift` owns the shared models, settings, the switcher and which Settings tab/role to show; `MenuPanel.swift` is the menu bar panel (`.menuBarExtraStyle(.window)`); `DeviceViews.swift` shared device tiles; `SteadioApp.swift` scenes and the menu bar icon, `SettingsView.swift`, `LoginItem.swift`). A menu bar app isn't active, so opening Settings must raise the window itself (see `SettingsButton`). `scripts/bundle-app.sh` builds `build/Steadio.app` (Info.plist in `scripts/`, icon from `Design/`).
 - `Tests/SteadioCoreTests`: Swift Testing tests, run with `swift test`. Shared devices in `Fixtures.swift`.
 - `Design/`: icon sources and renders. Edit `make-logo.py` (geometry and colours in one place), then run `render-icons.sh`. `Steadio.icon` is the layered Icon Composer document.
 
@@ -39,6 +39,7 @@ Steadio is a macOS menu bar app that keeps audio devices where the user wants th
 - An iPhone appears as an input device through Continuity (transport `continuityCamera`).
 - CoreAudio fires several listener callbacks per change; `events()` deduplicates by comparing with the last value.
 - SwiftPM writes the deployment target (14.0) as the binary's SDK version, and macOS gives apps "built" against an SDK older than 26 the old pre-Liquid Glass look. `bundle-app.sh` stamps the real SDK in with `vtool -set-build-version`. Check with `vtool -show-build`.
+- System Events can't open a window-style `MenuBarExtra` (click and AXPress do nothing); a real `CGEvent` click on the status item does. Find it with `get {position, size} of menu bar item 1 of menu bar 2`.
 - Icon Composer files: colours are written `extended-srgb:r,g,b,a` (see Xcode's template `icon.json`). `ictool` (inside Icon Composer.app) renders any appearance from the command line; `actool` compiles `.icon` into `Assets.car` but exits 0 on errors and needs absolute paths.
 - Mohamed's icon style is Dark (`AppleIconAppearanceTheme = RegularDark`), so `NSWorkspace` icons on this Mac render the dark variant: black background. Use `ictool --rendition Default` to see the default look.
 - When AirPods connect, macOS moves output, input **and alerts** to them in the same second (seen with `steadio watch`, S-13), and moves all three back on disconnect. That's the core problem Steadio solves.

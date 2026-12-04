@@ -2,6 +2,10 @@ import AppKit
 import Observation
 import SteadioCore
 
+enum SettingsTab: Hashable {
+    case general, devices, rules, about
+}
+
 /// Everything the app shares between the menu and Settings, and the
 /// background work that keeps devices where the user wants them.
 @MainActor
@@ -9,6 +13,10 @@ import SteadioCore
 final class AppState {
     let menu: DeviceMenuModel
     let loginItem = LoginItem()
+
+    /// Where Settings opens, so the menu can jump straight to a spot.
+    var settingsTab: SettingsTab = .general
+    var devicesRole: DefaultRole = .output
 
     /// The user's settings. Saved as soon as they change.
     var settings: Settings {

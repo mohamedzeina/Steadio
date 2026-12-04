@@ -1,0 +1,253 @@
+import AppKit
+import SteadioCore
+import SwiftUI
+
+/// The menu bar panel: what Steadio is keeping and why, pause, and manual
+/// switching tucked away for the odd time it's needed. Picking devices by
+/// hand is the Sound menu's job; Steadio's is keeping them where you want.
+struct MenuPanel: View {
+    let state: AppState
+    @Environment(\.openSettings) private var openSettings
+    @State private var expanded: DefaultRole?
+
+    private var isSetUp: Bool {
+        !state.settings.priorities.output.isEmpty || !state.settings.priorities.input.isEmpty
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            header
+
+            if let error = state.menu.lastError {
+                Label(error, systemImage: "exclamationmark.triangle.fill")
+                    .font(.callout)
+                    .foregroundStyle(.orange)
+            }
+
+            if !isSetUp {
+                SetUpCard { show(.devices, role: .input) }
+            }
+
+            VStack(spacing: 2) {
+                roleRow(.output)
+                roleRow(.input)
+            }
+
+            if isSetUp {
+                Divider().padding(.horizontal, 4)
+                PauseRow(state: state)
+            }
+
+            Divider().padding(.horizontal, 4)
+            HStack {
+                Button("Settings…") { show(.general) }
+                    .keyboardShortcut(",")
+                Spacer()
+                Button("Quit") { NSApp.terminate(nil) }
+                    .keyboardShortcut("q")
+            }
+            .buttonStyle(.borderless)
+            .padding(.horizontal, 6)
+        }
+        .padding(12)
+        .frame(width: 330)
+    }
+
+    private var header: some View {
+        HStack(spacing: 8) {
+            Text("Steadio").font(.headline)
+            Spacer()
+            let (label, color): (String, Color) = state.isPaused ? ("Paused", .orange)
+                : isSetUp ? ("Active", .green) : ("Not set up", .secondary)
+            HStack(spacing: 5) {
+                Circle().fill(color).frame(width: 7, height: 7)
+                Text(label)
+            }
+            .font(.caption.weight(.medium))
+            .foregroundStyle(.secondary)
+            .padding(.horizontal, 8)
+            .padding(.vertical, 3)
+            .background(.quaternary.opacity(0.6), in: Capsule())
+        }
+        .padding(.horizontal, 6)
+    }
+
+    /// The device in use for `role`, why, and a list to switch by hand.
+    @ViewBuilder
+    private func roleRow(_ role: DefaultRole) -> some View {
+        let status = state.status(role)
+        let device = state.menu.currentDevice(for: role)
+        let isExpanded = expanded == role
+
+        HStack(spacing: 10) {
+            Button { show(.devices, role: role) } label: {
+                HStack(spacing: 10) {
+                    if let device {
+                        DeviceTile(device: device, role: role, size: 32)
+                    } else {
+                        Image(systemName: role == .input ? "mic.slash" : "speaker.slash")
+                            .frame(width: 32, height: 32)
+                            .background(.quaternary, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                    }
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(role == .input ? "Input" : "Output")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                        Text(status.deviceName ?? "None")
+                            .lineLimit(1)
+                        Text(status.detail)
+                            .font(.caption)
+                            .foregroundStyle(detailColor(status.reason))
+                            .lineLimit(1)
+                    }
+                    Spacer(minLength: 0)
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(PanelRowStyle())
+            .help("Choose \(role == .input ? "input" : "output") priorities in Settings")
+
+            Button {
+                withAnimation(.snappy(duration: 0.2)) { expanded = isExpanded ? nil : role }
+            } label: {
+                Image(systemName: "chevron.right")
+                    .font(.caption.weight(.semibold))
+                    .rotationEffect(.degrees(isExpanded ? 90 : 0))
+                    .frame(width: 24, height: 24)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.borderless)
+            .foregroundStyle(.secondary)
+            .help(isExpanded ? "Hide devices" : "Switch \(role == .input ? "input" : "output") by hand")
+        }
+
+        if isExpanded {
+            VStack(spacing: 0) {
+                ForEach(state.menu.hardware(for: role) + state.menu.virtual(for: role)) { device in
+                    Button { state.menu.select(device, for: role) } label: {
+                        HStack(spacing: 10) {
+                            DeviceTile(device: device, role: role, size: 22)
+                            Text(device.name).lineLimit(1)
+                            Spacer(minLength: 0)
+                            if state.menu.isCurrent(device, for: role) {
+                                Image(systemName: "checkmark")
+                                    .font(.caption.weight(.semibold))
+                                    .foregroundStyle(.tint)
+                            }
+                        }
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(PanelRowStyle(compact: true))
+                }
+            }
+            .padding(.leading, 30)
+            .transition(.opacity.combined(with: .move(edge: .top)))
+        }
+    }
+
+    private func detailColor(_ reason: RoleStatus.Reason) -> Color {
+        switch reason {
+        case .differsFromRanking, .noRankedDeviceConnected: .orange
+        default: .secondary
+        }
+    }
+
+    /// Open Settings at `tab` (and `role` on the Devices tab), in front.
+    private func show(_ tab: SettingsTab, role: DefaultRole? = nil) {
+        state.settingsTab = tab
+        if let role { state.devicesRole = role }
+        // Close the panel first; it would otherwise sit over Settings.
+        NSApp.keyWindow?.orderOut(nil)
+        openSettings()
+        DispatchQueue.main.async {
+            NSApp.activate()
+            let window = NSApp.windows.first { $0.identifier?.rawValue == "com_apple_SwiftUI_Settings_window" }
+            window?.makeKeyAndOrderFront(nil)
+            window?.orderFrontRegardless()
+        }
+    }
+}
+
+/// Shown until something is ranked: the one thing worth doing first.
+private struct SetUpCard: View {
+    let action: () -> Void
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 10) {
+            Image(systemName: "mic.badge.plus")
+                .font(.title2)
+                .foregroundStyle(.tint)
+                .frame(width: 32)
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Keep your mic when AirPods connect")
+                    .font(.callout.weight(.semibold))
+                Text("Rank your devices and Steadio keeps them in place.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                Button("Set Up…", action: action)
+                    .prominentButtonStyle()
+                    .controlSize(.small)
+            }
+        }
+        .padding(10)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(.tint.opacity(0.08), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+    }
+}
+
+private struct PauseRow: View {
+    let state: AppState
+
+    var body: some View {
+        Toggle(isOn: Binding(
+            get: { state.isPaused },
+            set: { $0 ? state.pause(for: .seconds(3600)) : state.resume() }
+        )) {
+            VStack(alignment: .leading, spacing: 1) {
+                Text("Pause for 1 hour")
+                if let until = state.pausedUntil, state.isPaused {
+                    Text("Resumes at \(until.formatted(date: .omitted, time: .shortened))")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                } else {
+                    Text("Let macOS choose for a while")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+            }
+        }
+        .toggleStyle(.switch)
+        .controlSize(.small)
+        .padding(.horizontal, 6)
+    }
+}
+
+/// A full-width row that highlights on hover, like Control Center rows.
+private struct PanelRowStyle: ButtonStyle {
+    var compact = false
+    @State private var hovering = false
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .padding(.horizontal, 6)
+            .padding(.vertical, compact ? 4 : 6)
+            .background(
+                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                    .fill(.primary.opacity(configuration.isPressed ? 0.12 : hovering ? 0.07 : 0))
+            )
+            .onHover { hovering = $0 }
+    }
+}
+
+extension View {
+    /// The filled accent button: glass on macOS 26 and later.
+    @ViewBuilder
+    func prominentButtonStyle() -> some View {
+        if #available(macOS 26, *) {
+            buttonStyle(.glassProminent)
+        } else {
+            buttonStyle(.borderedProminent)
+        }
+    }
+}
