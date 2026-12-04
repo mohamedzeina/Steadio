@@ -1,3 +1,5 @@
+<p align="center"><img src="Design/logo-256.png" width="128" height="128" alt="Steadio icon: a sound wave settling into a steady line"></p>
+
 # Steadio
 
 A macOS menu bar app that keeps your audio devices where you want them.

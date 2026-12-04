@@ -74,6 +74,7 @@ Done when Steadio can replace the Sound menu for everyday switching.
 - [ ] **S-21 Menu bar icon** that reflects the current output (speaker, headphones, AirPods, display).
 - [ ] **S-22 Launch at login** with `SMAppService`.
 - [ ] **S-23 Settings window** skeleton (General, Devices, Rules, About).
+- [x] **S-24 Logo and app icon.** A sound wave settling into a steady line, anchored by a dot. Sources in `Design/` (`make-logo.py` writes the SVGs, `render-icons.sh` renders `AppIcon.iconset`, `Steadio.icns` and the README logo). The app target (S-04) uses `AppIcon.iconset`.
 
 ## M3 Device priority
 
