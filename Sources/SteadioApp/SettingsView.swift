@@ -79,6 +79,29 @@ private struct GeneralTab: View {
             }
 
             Section {
+                SettingRow("Notify when switching", icon: "bell.badge",
+                           detail: "A notification each time Steadio moves your output or input, with why.") {
+                    Toggle("", isOn: Binding(
+                        get: { state.settings.notifications },
+                        set: { on in
+                            state.settings.notifications = on
+                            guard on else { return }
+                            Task {
+                                // Ask macOS the first time; undo if it says no.
+                                if await !state.notifier.requestPermission() { state.settings.notifications = false }
+                            }
+                        }
+                    ))
+                }
+                if state.notifier.permission == .denied {
+                    SettingRow("Notifications are off for Steadio", icon: "bell.slash",
+                               detail: "Turn them on for Steadio in System Settings → Notifications.") {
+                        Button("Open Notifications…") { state.notifier.openSystemSettings() }
+                    }
+                }
+            }
+
+            Section {
                 SettingRow("Menu bar icon", icon: "menubar.rectangle",
                            detail: "\u{201C}Current output\u{201D} pictures your device; macOS shows its own AirPods icon, so the two can look alike.") {
                     Picker("", selection: $state.settings.menuBarIcon) {
@@ -91,6 +114,7 @@ private struct GeneralTab: View {
         }
         .formStyle(.grouped)
         .onAppear { loginItem.refresh() }
+        .task { await state.notifier.refresh() }
     }
 }
 

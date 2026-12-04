@@ -23,6 +23,8 @@ public struct Settings: Sendable, Equatable, Codable {
     public var ignored: Priorities
     /// Checked before the ranking, in order (M5).
     public var rules: [Rule]
+    /// Post a notification when Steadio switches a device (S-60).
+    public var notifications: Bool
 
     public init(
         priorities: Priorities = Priorities(),
@@ -30,7 +32,8 @@ public struct Settings: Sendable, Equatable, Codable {
         menuBarIcon: MenuBarIconStyle = .steadio,
         autoSwitch: Bool = true,
         ignored: Priorities = Priorities(),
-        rules: [Rule] = []
+        rules: [Rule] = [],
+        notifications: Bool = false
     ) {
         self.priorities = priorities
         self.deviceNames = deviceNames
@@ -38,6 +41,7 @@ public struct Settings: Sendable, Equatable, Codable {
         self.autoSwitch = autoSwitch
         self.ignored = ignored
         self.rules = rules
+        self.notifications = notifications
     }
 
     /// Settings saved by an older Steadio lack newer keys; those take
@@ -51,6 +55,7 @@ public struct Settings: Sendable, Equatable, Codable {
         autoSwitch = try container.decodeIfPresent(Bool.self, forKey: .autoSwitch) ?? defaults.autoSwitch
         ignored = try container.decodeIfPresent(Priorities.self, forKey: .ignored) ?? defaults.ignored
         rules = try container.decodeIfPresent([Rule].self, forKey: .rules) ?? defaults.rules
+        notifications = try container.decodeIfPresent(Bool.self, forKey: .notifications) ?? defaults.notifications
     }
 
     /// Never choose `device` for `role` automatically. It leaves the

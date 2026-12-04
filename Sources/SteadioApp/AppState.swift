@@ -44,6 +44,9 @@ final class AppState {
     /// while the lid is closed.
     var unavailable: Set<String> { lidClosed ? Lid.unavailableWhenClosed(menu.devices) : [] }
 
+    /// Notifications for Steadio's switches (S-60).
+    let notifier = Notifier()
+
     /// Recent switches and who made them (S-63).
     private(set) var activity = ActivityLog()
 
@@ -76,6 +79,7 @@ final class AppState {
             for action in actions {
                 log(action.role, action.uid, action.succeeded ? .steadio(action.cause) : .failed(action.cause))
             }
+            notify(actions)
         }
         switcher.onObserve = { [weak self] sighting in
             let kind: ActivityLog.Entry.Kind = switch sighting.source {
@@ -86,7 +90,12 @@ final class AppState {
             self?.log(sighting.role, sighting.uid, kind)
         }
         switcher.onBackOff = { [weak self] role, until in
-            self?.log(role, nil, .backedOff(until: until))
+            guard let self else { return }
+            log(role, nil, .backedOff(until: until))
+            if settings.notifications {
+                notifier.post(title: "Steadio stopped switching your \(role.label.lowercased())",
+                              body: "Something kept switching it back. Steadio tries again at \(until.formatted(date: .omitted, time: .shortened)).")
+            }
         }
         switcher.context = { [weak self] in self?.ruleContext.context ?? RuleContext() }
     }
@@ -115,6 +124,18 @@ final class AppState {
         activity.add(.init(date: .now, role: role, deviceName: uid.map(name(of:)) ?? "", kind: kind))
     }
 
+    /// One notification for an apply: "Output → AirPods Pro", and the
+    /// reason; several roles share one notification.
+    private func notify(_ actions: [AutoSwitcher.Action]) {
+        guard settings.notifications else { return }
+        let done = actions.filter(\.succeeded).filter { $0.role != .systemOutput }
+        guard !done.isEmpty else { return }
+        let title = done.map { "\($0.role.label) → \(name(of: $0.uid))" }.joined(separator: ", ")
+        let reasons = Set(done.map(\.cause.label))
+        let body = reasons.count == 1 ? reasons.first!.prefix(1).uppercased() + reasons.first!.dropFirst() : "Your ranking and rules"
+        notifier.post(title: title, body: body)
+    }
+
     func clearActivity() {
         activity.clear()
     }
@@ -138,6 +159,7 @@ final class AppState {
         guard !started else { return }
         started = true
         menu.start()
+        Task { await notifier.refresh() }
         // Before the switcher, so its first apply sees the rules' context.
         ruleContext.start { [weak self] in
             guard let self, !settings.rules.isEmpty else { return }

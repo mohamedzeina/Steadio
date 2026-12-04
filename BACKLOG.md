@@ -119,7 +119,7 @@ Done when "when Zoom is running, use the headset" works.
 
 ## M6 Polish
 
-- [ ] **S-60 Optional notifications** when Steadio switches a device.
+- [~] **S-60 Optional notifications** when Steadio switches a device. Settings → General → "Notify when switching" (off by default) asks macOS for permission, then posts one notification per switch ("Output → AirPods Pro", "Your #1" or the rule) and one when the flip-flop guard backs off. Changes by macOS or you aren't notified. Needs a manual check: turn it on, allow, and connect AirPods.
 - [ ] **S-61 Keyboard shortcut** to cycle outputs.
 - [ ] **S-62 First-run onboarding:** pick your main output and mic in under a minute.
 - [x] **S-63 Diagnostics:** a log of recent switches and why, exportable for bug reports. Settings → Activity lists the last 200 changes (Steadio's with the reason, macOS's, yours, back-offs) until Steadio quits; Copy as Text adds the version, macOS and devices. `ActivityLog` in core; the switcher reports via `onApply`, `onObserve`, `onBackOff`.
