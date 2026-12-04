@@ -9,6 +9,22 @@ public enum MenuBarIconStyle: String, Sendable, Codable, CaseIterable {
     case currentOutput
 }
 
+/// The keyboard shortcut that cycles outputs (S-61), from a few presets.
+public enum CycleShortcut: String, Sendable, Codable, CaseIterable {
+    case off
+    case controlOptionO
+    case controlOptionCommandO
+
+    /// "⌃⌥O"
+    public var label: String {
+        switch self {
+        case .off: "Off"
+        case .controlOptionO: "⌃⌥O"
+        case .controlOptionCommandO: "⌃⌥⌘O"
+        }
+    }
+}
+
 /// Everything Steadio remembers between launches.
 public struct Settings: Sendable, Equatable, Codable {
     public var priorities: Priorities
@@ -25,6 +41,7 @@ public struct Settings: Sendable, Equatable, Codable {
     public var rules: [Rule]
     /// Post a notification when Steadio switches a device (S-60).
     public var notifications: Bool
+    public var cycleShortcut: CycleShortcut
 
     public init(
         priorities: Priorities = Priorities(),
@@ -33,7 +50,8 @@ public struct Settings: Sendable, Equatable, Codable {
         autoSwitch: Bool = true,
         ignored: Priorities = Priorities(),
         rules: [Rule] = [],
-        notifications: Bool = false
+        notifications: Bool = false,
+        cycleShortcut: CycleShortcut = .off
     ) {
         self.priorities = priorities
         self.deviceNames = deviceNames
@@ -42,6 +60,7 @@ public struct Settings: Sendable, Equatable, Codable {
         self.ignored = ignored
         self.rules = rules
         self.notifications = notifications
+        self.cycleShortcut = cycleShortcut
     }
 
     /// Settings saved by an older Steadio lack newer keys; those take
@@ -56,6 +75,7 @@ public struct Settings: Sendable, Equatable, Codable {
         ignored = try container.decodeIfPresent(Priorities.self, forKey: .ignored) ?? defaults.ignored
         rules = try container.decodeIfPresent([Rule].self, forKey: .rules) ?? defaults.rules
         notifications = try container.decodeIfPresent(Bool.self, forKey: .notifications) ?? defaults.notifications
+        cycleShortcut = try container.decodeIfPresent(CycleShortcut.self, forKey: .cycleShortcut) ?? defaults.cycleShortcut
     }
 
     /// Never choose `device` for `role` automatically. It leaves the

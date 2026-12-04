@@ -102,6 +102,13 @@ private struct GeneralTab: View {
             }
 
             Section {
+                SettingRow("Cycle outputs", icon: "keyboard",
+                           detail: "Press it anywhere to move to the next output: your ranked ones first. Steadio keeps it until it disconnects.") {
+                    Picker("", selection: $state.settings.cycleShortcut) {
+                        ForEach(CycleShortcut.allCases, id: \.self) { Text($0.label).tag($0) }
+                    }
+                    .fixedSize()
+                }
                 SettingRow("Menu bar icon", icon: "menubar.rectangle",
                            detail: "\u{201C}Current output\u{201D} pictures your device; macOS shows its own AirPods icon, so the two can look alike.") {
                     Picker("", selection: $state.settings.menuBarIcon) {

@@ -28,6 +28,7 @@ final class AppState {
             if settings.autoSwitch && !oldValue.autoSwitch { switcher.applyNow() }
             // A new, edited or re-enabled rule may apply right now.
             else if settings.rules != oldValue.rules { switcher.applyNow() }
+            if settings.cycleShortcut != oldValue.cycleShortcut { registerShortcut() }
         }
     }
     private(set) var settingsError: String?
@@ -43,6 +44,9 @@ final class AppState {
     /// Devices that are connected but can't be used: the built-in mic
     /// while the lid is closed.
     var unavailable: Set<String> { lidClosed ? Lid.unavailableWhenClosed(menu.devices) : [] }
+
+    @ObservationIgnored private var hotKey: HotKey?
+    @ObservationIgnored private let hud = SwitchHUD()
 
     /// Notifications for Steadio's switches (S-60).
     let notifier = Notifier()
@@ -124,6 +128,24 @@ final class AppState {
         activity.add(.init(date: .now, role: role, deviceName: uid.map(name(of:)) ?? "", kind: kind))
     }
 
+    /// (Re)register the cycle-outputs shortcut from the settings.
+    private func registerShortcut() {
+        hotKey = nil
+        hotKey = HotKey(settings.cycleShortcut) { [weak self] in self?.cycleOutput() }
+    }
+
+    /// Switch to the next output, as if picked in the Sound menu: the
+    /// switcher takes it as your pick.
+    func cycleOutput() {
+        guard let next = OutputCycle.next(after: menu.defaults.output, devices: menu.devices,
+                                          priorities: settings.priorities, ignored: settings.ignored) else {
+            NSSound.beep()
+            return
+        }
+        menu.select(next, for: .output)
+        hud.show(next)
+    }
+
     /// One notification for an apply: "Output → AirPods Pro", and the
     /// reason; several roles share one notification.
     private func notify(_ actions: [AutoSwitcher.Action]) {
@@ -160,6 +182,7 @@ final class AppState {
         started = true
         menu.start()
         Task { await notifier.refresh() }
+        registerShortcut()
         // Before the switcher, so its first apply sees the rules' context.
         ruleContext.start { [weak self] in
             guard let self, !settings.rules.isEmpty else { return }
