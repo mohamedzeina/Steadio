@@ -26,6 +26,8 @@ final class AppState {
             save()
             // Turning automatic switching back on applies at once.
             if settings.autoSwitch && !oldValue.autoSwitch { switcher.applyNow() }
+            // A new, edited or re-enabled rule may apply right now.
+            else if settings.rules != oldValue.rules { switcher.applyNow() }
         }
     }
     private(set) var settingsError: String?
@@ -41,6 +43,9 @@ final class AppState {
     /// Devices that are connected but can't be used: the built-in mic
     /// while the lid is closed.
     var unavailable: Set<String> { lidClosed ? Lid.unavailableWhenClosed(menu.devices) : [] }
+
+    /// Running apps and connected displays, for rules (M5).
+    let ruleContext = RuleContextMonitor()
 
     @ObservationIgnored private let audio: any AudioSystem
     @ObservationIgnored private let store: SettingsStore?
@@ -62,6 +67,8 @@ final class AppState {
         }
         switcher.unavailable = { [weak self] in self?.unavailable ?? [] }
         switcher.ignored = { [weak self] in self?.settings.ignored ?? Priorities() }
+        switcher.rules = { [weak self] in self?.settings.rules ?? [] }
+        switcher.context = { [weak self] in self?.ruleContext.context ?? RuleContext() }
     }
 
     /// Stop switching for a while, e.g. to let macOS do its thing.
@@ -89,7 +96,8 @@ final class AppState {
         RoleStatus(role, devices: menu.devices, defaults: menu.defaults, priorities: settings.priorities,
                    paused: isPaused, enabled: settings.autoSwitch, manualPick: manualPicks[role],
                    backedOffUntil: switcher.isBackedOff(role) ? switcher.backedOff[role] : nil,
-                   unavailable: unavailable, ignored: settings.ignored[role])
+                   unavailable: unavailable, ignored: settings.ignored[role],
+                   rules: settings.rules, context: ruleContext.context)
     }
 
     /// Start listening. Safe to call more than once.
@@ -97,6 +105,11 @@ final class AppState {
         guard !started else { return }
         started = true
         menu.start()
+        // Before the switcher, so its first apply sees the rules' context.
+        ruleContext.start { [weak self] in
+            guard let self, !settings.rules.isEmpty else { return }
+            switcher.contextChanged()
+        }
         switcher.start()
         batteries.start { [weak self] in
             self?.menu.devices.contains { $0.transport.isBluetooth } ?? false

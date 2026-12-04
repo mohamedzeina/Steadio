@@ -110,8 +110,8 @@ Done when "when Zoom is running, use the headset" works.
 
 - [x] **S-50 Rule model.** Condition → which device to use; rules take precedence over priorities; first matching rule wins.
   - `Rule` (condition, optional output and input device), `RuleContext` (running apps, displays). Per role, the first enabled matching rule whose device is connected wins; otherwise the ranking. Rules beat the ignore list but not a dead device or a manual pick. Alerts stay with the ranking. Saved in `Settings.rules`.
-- [ ] **S-51 Condition: app running** (`NSWorkspace` launch/quit notifications).
-- [ ] **S-52 Condition: display connected** (e.g. at the desk → desk speakers).
+- [x] **S-51 Condition: app running** (`NSWorkspace` launch/quit notifications). `RuleContextMonitor` tracks apps with a Dock presence by bundle ID; launches and quits re-apply at once (`AutoSwitcher.contextChanged`), only while rules exist.
+- [x] **S-52 Condition: display connected** (e.g. at the desk → desk speakers). External screens are identified by vendor, model and serial number (stable across reboots and ports), refreshed on `didChangeScreenParametersNotification`.
 - [ ] **S-53 Rule editor UI.**
 - [ ] **S-54 Condition: Wi-Fi network** (stretch; needs Location permission).
 - [~] **S-55 "Why this device?"** The menu says which rule or priority chose the current device. Builds trust and makes bugs easy to report.
