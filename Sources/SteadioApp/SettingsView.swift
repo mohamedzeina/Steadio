@@ -4,14 +4,13 @@ import SwiftUI
 
 /// The settings window (S-23). Devices and Rules fill in with M3 and M5.
 struct SettingsView: View {
-    let model: DeviceMenuModel
-    let loginItem: LoginItem
+    let state: AppState
 
     var body: some View {
         TabView {
-            GeneralTab(loginItem: loginItem)
+            GeneralTab(loginItem: state.loginItem)
                 .tabItem { Label("General", systemImage: "gearshape") }
-            DevicesTab(model: model)
+            DevicesTab(model: state.menu)
                 .tabItem { Label("Devices", systemImage: "hifispeaker.2") }
             RulesTab()
                 .tabItem { Label("Rules", systemImage: "list.bullet.rectangle") }

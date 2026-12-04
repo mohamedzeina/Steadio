@@ -6,7 +6,7 @@ Status: `[ ]` to do · `[~]` in progress · `[x]` done
 
 ## Now / next / later
 
-- **Now:** M0 and M1 are done. Tests (S-15), CI (S-03), the app target (S-04), the policy engine (S-31) and the logo (S-24) are done. Priority lists (S-30) are saved. The device menu (S-20) works. The menu bar icon follows the output (S-21). Open at Login (S-22) awaits a manual check; the settings window (S-23) is in. Next: M3, starting with S-32 applying priorities automatically.
+- **Now:** M0 and M1 are done. Tests (S-15), CI (S-03), the app target (S-04), the policy engine (S-31) and the logo (S-24) are done. Priority lists (S-30) are saved. The device menu (S-20) works. The menu bar icon follows the output (S-21). Open at Login (S-22) awaits a manual check; the settings window (S-23) is in. Priorities apply automatically (S-32). Next: S-33 ranking UI, then S-34.
 - **Next:** M2 menu bar MVP, then M3 priorities.
 - **Later:** M4 mic pinning, M5 rules, M6 polish, M7 release.
 
@@ -84,7 +84,8 @@ Done when unplugging and replugging devices always lands on your top-ranked avai
 - [x] **S-30 Priority lists.** Ranked device UIDs for output and for input, saved between launches; disconnected devices stay in the list, shown as offline.
   - `Settings` (priorities + last-known device names) saved by `SettingsStore` to `~/Library/Application Support/Steadio/settings.json`. `Settings.ranked(_:connected:)` gives the rows the UI shows, offline ones included; `Priorities.move` follows SwiftUI's `onMove` for S-33.
 - [x] **S-31 Policy engine.** Pure function: connected devices + priorities → desired defaults. Fully unit tested, including empty lists, unknown devices and ties.
-- [ ] **S-32 Apply automatically** on device connect/disconnect, wake from sleep and launch, debounced so a burst of changes applies once.
+- [x] **S-32 Apply automatically** on device connect/disconnect, wake from sleep and launch, debounced so a burst of changes applies once.
+  - `AutoSwitcher` waits until things are quiet for 1.5 s after a device change, since macOS switches defaults *after* the device appears and would undo an earlier switch. A default changing on its own (no device change) is left alone until S-34. Tested with the fake; does nothing until devices are ranked (S-33).
 - [ ] **S-33 Drag-to-reorder UI** in Settings → Devices.
 - [ ] **S-34 Respect manual choices.** Spike first: can a change made by the user be told apart from one macOS makes? Then implement "your manual pick wins until that device disconnects".
 - [ ] **S-35 Ignore list** for devices that should never be chosen automatically (e.g. a monitor's speakers).

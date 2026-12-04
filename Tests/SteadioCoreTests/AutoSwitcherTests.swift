@@ -1,0 +1,147 @@
+import Testing
+@testable import SteadioCore
+
+@MainActor
+@Suite struct AutoSwitcherTests {
+    /// Speakers and the built-in mic, with priorities that prefer the
+    /// AirPods for listening and the USB mic for talking.
+    private func setUp(settle: Duration = .milliseconds(30)) -> (AutoSwitcher, FakeAudioSystem) {
+        let system = FakeAudioSystem(
+            devices: [Fixtures.speakers, Fixtures.mic],
+            defaults: DefaultDevices(output: Fixtures.speakers.uid, input: Fixtures.mic.uid, systemOutput: Fixtures.speakers.uid)
+        )
+        let priorities = Priorities(
+            output: [Fixtures.airPodsOut.uid, Fixtures.speakers.uid],
+            input: [Fixtures.usbMic.uid, Fixtures.mic.uid]
+        )
+        return (AutoSwitcher(audio: system, settle: settle) { priorities }, system)
+    }
+
+    /// Wait for the switcher's debounce to fire.
+    /// Generous, so slow CI machines don't make these flaky.
+    private func waitForSettle() async throws {
+        try await Task.sleep(for: .milliseconds(300))
+    }
+
+    @Test func applyNowDoesNothingWhenAlreadyRight() {
+        let (switcher, system) = setUp()
+        #expect(switcher.applyNow().isEmpty)
+        #expect(system.setDefaultCalls.isEmpty)
+    }
+
+    @Test func applyNowSwitchesToTheTopDevice() throws {
+        let (switcher, system) = setUp()
+        system.connect(Fixtures.usbMic)
+        let actions = switcher.applyNow()
+        #expect(actions == [.init(role: .input, uid: Fixtures.usbMic.uid, rank: 0, succeeded: true)])
+        #expect(try system.defaults().input == Fixtures.usbMic.uid)
+    }
+
+    @Test func airPodsConnectingEndsWithThePinnedMic() async throws {
+        // The core scenario: macOS moves everything to the AirPods; the
+        // switcher keeps the AirPods for output but restores the mic.
+        let (switcher, system) = setUp()
+        system.connect(Fixtures.usbMic)
+        _ = switcher.applyNow()
+        switcher.start()
+        defer { switcher.stop() }
+
+        system.connect(Fixtures.airPodsIn)
+        system.connect(Fixtures.airPodsOut)
+        system.simulateSystemSwitch(.output, to: Fixtures.airPodsOut.uid)
+        system.simulateSystemSwitch(.input, to: Fixtures.airPodsIn.uid)
+        system.simulateSystemSwitch(.systemOutput, to: Fixtures.airPodsOut.uid)
+        try await waitForSettle()
+
+        let now = try system.defaults()
+        #expect(now.output == Fixtures.airPodsOut.uid)
+        #expect(now.input == Fixtures.usbMic.uid)
+        // Alerts have no priorities, so macOS's choice stands.
+        #expect(now.systemOutput == Fixtures.airPodsOut.uid)
+    }
+
+    @Test func aBurstAppliesOnce() async throws {
+        let (switcher, system) = setUp()
+        var applies = 0
+        switcher.onApply = { _ in applies += 1 }
+        switcher.start()
+        defer { switcher.stop() }
+        try await waitForSettle() // let the launch apply pass
+
+        system.connect(Fixtures.usbMic)
+        system.connect(Fixtures.airPodsOut)
+        system.simulateSystemSwitch(.output, to: Fixtures.speakers.uid)
+        try await waitForSettle()
+
+        #expect(applies == 1)
+        #expect(switcher.lastActions.map(\.role) == [.output, .input])
+    }
+
+    @Test func waitsForMacOSToFinishSwitching() async throws {
+        // macOS's switch lands after the device appears. Applying before
+        // it would be overridden; the switcher must apply after it.
+        let (switcher, system) = setUp(settle: .milliseconds(150))
+        switcher.start()
+        defer { switcher.stop() }
+        try await Task.sleep(for: .milliseconds(400))
+
+        system.connect(Fixtures.usbMic)
+        try await Task.sleep(for: .milliseconds(50)) // still settling
+        system.simulateSystemSwitch(.input, to: Fixtures.mic.uid)
+        try await Task.sleep(for: .milliseconds(500))
+
+        #expect(try system.defaults().input == Fixtures.usbMic.uid)
+    }
+
+    @Test func leavesALoneDefaultChangeAlone() async throws {
+        // The user picking the built-in mic in Control Center is not a
+        // device change, so it isn't undone.
+        let (switcher, system) = setUp()
+        system.connect(Fixtures.usbMic)
+        _ = switcher.applyNow()
+        switcher.start()
+        defer { switcher.stop() }
+        try await waitForSettle()
+
+        system.simulateSystemSwitch(.input, to: Fixtures.mic.uid)
+        try await waitForSettle()
+        #expect(try system.defaults().input == Fixtures.mic.uid)
+    }
+
+    @Test func noPrioritiesMeansNoSwitching() async throws {
+        let system = FakeAudioSystem(devices: [Fixtures.speakers, Fixtures.mic], defaults: DefaultDevices(output: Fixtures.speakers.uid))
+        let switcher = AutoSwitcher(audio: system, settle: .milliseconds(10)) { Priorities() }
+        switcher.start()
+        defer { switcher.stop() }
+        system.connect(Fixtures.airPodsOut)
+        system.simulateSystemSwitch(.output, to: Fixtures.airPodsOut.uid)
+        try await Task.sleep(for: .milliseconds(200))
+        #expect(system.setDefaultCalls.isEmpty)
+    }
+
+    @Test func failedSwitchIsReported() {
+        // A ranked device that vanishes between planning and switching.
+        let (_, system) = setUp()
+        system.connect(Fixtures.usbMic)
+        let flaky = FlakyAudioSystem(wrapping: system, failing: Fixtures.usbMic.uid)
+        let switcher = AutoSwitcher(audio: flaky) { Priorities(input: [Fixtures.usbMic.uid]) }
+        #expect(switcher.applyNow() == [.init(role: .input, uid: Fixtures.usbMic.uid, rank: 0, succeeded: false)])
+    }
+}
+
+/// Passes everything through, but refuses to switch to one device.
+private final class FlakyAudioSystem: AudioSystem, @unchecked Sendable {
+    let inner: FakeAudioSystem
+    let failing: String
+    init(wrapping inner: FakeAudioSystem, failing: String) {
+        self.inner = inner
+        self.failing = failing
+    }
+    func devices() throws -> [AudioDevice] { try inner.devices() }
+    func defaults() throws -> DefaultDevices { try inner.defaults() }
+    func setDefault(_ role: DefaultRole, to uid: String) throws {
+        if uid == failing { throw AudioSystemError.coreAudio(operation: "switch", status: -1) }
+        try inner.setDefault(role, to: uid)
+    }
+    func events() -> AsyncStream<AudioSystemEvent> { inner.events() }
+}

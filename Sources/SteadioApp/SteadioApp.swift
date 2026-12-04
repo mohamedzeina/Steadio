@@ -6,23 +6,23 @@ import SwiftUI
 @main
 struct SteadioApp: App {
     @NSApplicationDelegateAdaptor private var delegate: AppDelegate
-    @State private var model = DeviceMenuModel(audio: CoreAudioSystem())
-    @State private var loginItem = LoginItem()
+    @State private var state = AppState()
 
     var body: some Scene {
         MenuBarExtra {
-            DeviceMenu(model: model, loginItem: loginItem)
+            DeviceMenu(model: state.menu, loginItem: state.loginItem)
                 .onAppear {
-                    model.start()
-                    loginItem.refresh()
+                    state.start()
+                    state.loginItem.refresh()
                 }
         } label: {
-            MenuBarIcon(model: model)
-                .task { model.start() }
+            // The label exists from launch, so it starts everything.
+            MenuBarIcon(model: state.menu)
+                .task { state.start() }
         }
 
         Settings {
-            SettingsView(model: model, loginItem: loginItem)
+            SettingsView(state: state)
         }
     }
 }

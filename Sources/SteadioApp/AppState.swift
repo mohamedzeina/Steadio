@@ -1,0 +1,79 @@
+import AppKit
+import Observation
+import SteadioCore
+
+/// Everything the app shares between the menu and Settings, and the
+/// background work that keeps devices where the user wants them.
+@MainActor
+@Observable
+final class AppState {
+    let menu: DeviceMenuModel
+    let loginItem = LoginItem()
+
+    /// The user's settings. Saved as soon as they change.
+    var settings: Settings {
+        didSet {
+            guard settings != oldValue else { return }
+            save()
+        }
+    }
+    private(set) var settingsError: String?
+
+    @ObservationIgnored private let audio: any AudioSystem
+    @ObservationIgnored private let store: SettingsStore?
+    @ObservationIgnored private var switcher: AutoSwitcher!
+    @ObservationIgnored private var started = false
+
+    init(audio: any AudioSystem = CoreAudioSystem()) {
+        self.audio = audio
+        menu = DeviceMenuModel(audio: audio)
+        let store = try? SettingsStore.standard()
+        self.store = store
+        settings = Self.load(from: store)
+        switcher = AutoSwitcher(audio: audio) { [weak self] in
+            self?.settings.priorities ?? Priorities()
+        }
+    }
+
+    /// Start listening. Safe to call more than once.
+    func start() {
+        guard !started else { return }
+        started = true
+        menu.start()
+        switcher.start()
+        // After sleep, devices may have come and gone.
+        NSWorkspace.shared.notificationCenter.addObserver(
+            forName: NSWorkspace.didWakeNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated { self?.switcher.scheduleApply() }
+        }
+    }
+
+    /// Apply the priorities now, e.g. right after the user reorders them.
+    func applyPriorities() {
+        switcher.applyNow()
+    }
+
+    private static func load(from store: SettingsStore?) -> Settings {
+        guard let store else { return Settings() }
+        do {
+            return try store.load()
+        } catch {
+            // Keep the unreadable file for a bug report rather than
+            // silently overwriting it, and start fresh.
+            let broken = store.url.appendingPathExtension("broken")
+            try? FileManager.default.removeItem(at: broken)
+            try? FileManager.default.moveItem(at: store.url, to: broken)
+            return Settings()
+        }
+    }
+
+    private func save() {
+        do {
+            try store?.save(settings)
+            settingsError = nil
+        } catch {
+            settingsError = "Couldn't save settings: \(error.localizedDescription)"
+        }
+    }
+}
