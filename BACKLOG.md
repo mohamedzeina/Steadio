@@ -6,7 +6,7 @@ Status: `[ ]` to do · `[~]` in progress · `[x]` done
 
 ## Now / next / later
 
-- **Now:** M1 device layer is done apart from a manual check (S-13) and tests (S-15). S-31 policy engine and S-24 logo are done. Next: S-15 tests, S-03 CI, S-04 app target.
+- **Now:** M1 device layer is done apart from a manual check (S-13). Tests (S-15), CI (S-03), the policy engine (S-31) and the logo (S-24) are done. Next: S-04 app target, S-30 priority lists, then M2.
 - **Next:** M2 menu bar MVP, then M3 priorities.
 - **Later:** M4 mic pinning, M5 rules, M6 polish, M7 release.
 
@@ -49,7 +49,7 @@ These shape the plan. Each has an item below.
 
 - [x] **S-01 Install Xcode** (Mohamed). Xcode 27.2, license accepted. Free from the Mac App Store. Needed for tests (Swift Testing isn't in the Command Line Tools), the app target, signing and Instruments.
 - [x] **S-02 Package layout.** `Package.swift` with the `SteadioCore` library and the `steadio` executable; `swift build` works with the Command Line Tools.
-- [ ] **S-03 CI.** GitHub Actions on a macOS runner (free for public repos): build and test on every push and pull request.
+- [x] **S-03 CI.** GitHub Actions on a macOS runner (free for public repos): build and test on every push and pull request.
 - [ ] **S-04 App target.** Xcode project with a menu-bar-only app (`MenuBarExtra`, no Dock icon) that depends on `SteadioCore`.
 
 ## M1 Device layer (CoreAudio)
