@@ -24,6 +24,7 @@ Steadio is a macOS menu bar app that keeps audio devices where the user wants th
   - `PolicyEngine.swift`: `Priorities` and `PolicyEngine.plan` (devices + priorities → `Plan`, with `changes(from:)`).
   - `DeviceMenuModel.swift`: `@Observable` state for the menu (devices, defaults, `select`), fed by `events()`.
   - `AutoSwitcher.swift`: applies the policy after device changes, wake and launch, debounced to land after macOS's own switch.
+  - `BluetoothBattery.swift`: battery levels from `system_profiler`, matched to audio devices by Bluetooth address (UID `50-F3-…:output` ↔ address `50:F3:…`).
   - `RoleStatus.swift`: the menu's "what and why" line per role.
   - `DeviceSymbol.swift`: `symbolNames(forOutput:)`, the SF Symbols for the menu bar icon.
   - `Settings.swift`: `Settings`, `SettingsStore` (JSON in Application Support) and priority-editing helpers.
@@ -40,6 +41,7 @@ Steadio is a macOS menu bar app that keeps audio devices where the user wants th
 - CoreAudio fires several listener callbacks per change; `events()` deduplicates by comparing with the last value.
 - SwiftPM writes the deployment target (14.0) as the binary's SDK version, and macOS gives apps "built" against an SDK older than 26 the old pre-Liquid Glass look. `bundle-app.sh` stamps the real SDK in with `vtool -set-build-version`. Check with `vtool -show-build`.
 - System Events can't open a window-style `MenuBarExtra` (click and AXPress do nothing); a real `CGEvent` click on the status item does. Find it with `get {position, size} of menu bar item 1 of menu bar 2`.
+- AirPods battery: `system_profiler SPBluetoothDataType -json` gives `device_batteryLevelLeft/Right/Case` (and `Main` for other headphones) under `device_connected`. Values are localized: "%98" on this Mac, "98%" elsewhere.
 - Icon Composer files: colours are written `extended-srgb:r,g,b,a` (see Xcode's template `icon.json`). `ictool` (inside Icon Composer.app) renders any appearance from the command line; `actool` compiles `.icon` into `Assets.car` but exits 0 on errors and needs absolute paths.
 - Mohamed's icon style is Dark (`AppleIconAppearanceTheme = RegularDark`), so `NSWorkspace` icons on this Mac render the dark variant: black background. Use `ictool --rendition Default` to see the default look.
 - When AirPods connect, macOS moves output, input **and alerts** to them in the same second (seen with `steadio watch`, S-13), and moves all three back on disconnect. That's the core problem Steadio solves.

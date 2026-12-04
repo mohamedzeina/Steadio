@@ -13,6 +13,7 @@ enum SettingsTab: Hashable {
 final class AppState {
     let menu: DeviceMenuModel
     let loginItem = LoginItem()
+    let batteries = BatteryMonitor()
 
     /// Where Settings opens, so the menu can jump straight to a spot.
     var settingsTab: SettingsTab = .general
@@ -86,6 +87,9 @@ final class AppState {
         started = true
         menu.start()
         switcher.start()
+        batteries.start { [weak self] in
+            self?.menu.devices.contains { $0.transport.isBluetooth } ?? false
+        }
         // After sleep, devices may have come and gone.
         NSWorkspace.shared.notificationCenter.addObserver(
             forName: NSWorkspace.didWakeNotification, object: nil, queue: .main

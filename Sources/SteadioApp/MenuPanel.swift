@@ -51,6 +51,7 @@ struct MenuPanel: View {
         }
         .padding(12)
         .frame(width: 330)
+        .task { await state.batteries.refresh() }
     }
 
     private var header: some View {
@@ -100,6 +101,10 @@ struct MenuPanel: View {
                             .font(.caption)
                             .foregroundStyle(detailColor(status.reason))
                             .lineLimit(1)
+                        if let levels = batteryLevels(for: role, device: device) {
+                            BatteryLine(levels: levels, deviceName: device?.name ?? "")
+                                .padding(.top, 1)
+                        }
                     }
                     Spacer(minLength: 0)
                 }
@@ -146,6 +151,18 @@ struct MenuPanel: View {
         }
     }
 
+    /// Levels for the card, shown once per headset: on the output card,
+    /// and on the input card only when it's a different device.
+    private func batteryLevels(for role: DefaultRole, device: AudioDevice?) -> BatteryLevels? {
+        guard let levels = state.batteries.levels(for: device) else { return nil }
+        if role == .input,
+           let output = state.menu.currentDevice(for: .output),
+           BluetoothBattery.address(of: output) == device.flatMap(BluetoothBattery.address) {
+            return nil
+        }
+        return levels
+    }
+
     private func detailColor(_ reason: RoleStatus.Reason) -> Color {
         switch reason {
         case .differsFromRanking, .noRankedDeviceConnected: .orange
@@ -166,6 +183,35 @@ struct MenuPanel: View {
             window?.makeKeyAndOrderFront(nil)
             window?.orderFrontRegardless()
         }
+    }
+}
+
+/// "◖ 98%  ◗ 100%  ▭ 19%", like the Sound menu. Low levels turn red.
+private struct BatteryLine: View {
+    let levels: BatteryLevels
+    let deviceName: String
+
+    var body: some View {
+        HStack(spacing: 10) {
+            let pro = deviceName.localizedCaseInsensitiveContains("AirPods Pro")
+            if let left = levels.left { item(pro ? "airpodpro.left" : "airpod.left", left, "Left") }
+            if let right = levels.right { item(pro ? "airpodpro.right" : "airpod.right", right, "Right") }
+            if let main = levels.main { item("headphones", main, "Battery") }
+            if let chargingCase = levels.chargingCase {
+                item(pro ? "airpodspro.chargingcase.wireless" : "airpods.chargingcase", chargingCase, "Case")
+            }
+        }
+        .font(.caption.monospacedDigit())
+    }
+
+    private func item(_ symbol: String, _ percent: Int, _ label: String) -> some View {
+        HStack(spacing: 3) {
+            Image(systemName: symbol)
+            Text("\(percent)%")
+        }
+        .foregroundStyle(percent <= 20 ? .red : .secondary)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(label) \(percent) percent")
     }
 }
 
