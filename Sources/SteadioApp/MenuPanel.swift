@@ -102,6 +102,13 @@ struct MenuPanel: View {
                             .font(.caption)
                             .foregroundStyle(detailColor(status.reason))
                             .lineLimit(1)
+                        if role == .input, showsCallQualityHint(status.reason, input: device) {
+                            Label("Sound drops to call quality while this mic is on", systemImage: "waveform.badge.exclamationmark")
+                                .font(.caption)
+                                .foregroundStyle(.orange)
+                                .lineLimit(1)
+                                .help("Bluetooth headphones play in low quality while their mic is in use. Rank your Mac's mic first to keep full quality.")
+                        }
                         if let levels = batteryLevels(for: role, device: device) {
                             BatteryLine(levels: levels, deviceName: device?.name ?? "")
                                 .padding(.top, 1)
@@ -174,6 +181,17 @@ struct MenuPanel: View {
             return nil
         }
         return levels
+    }
+
+    /// The AirPods mic is in use and lowering their sound, but you didn't
+    /// rank it, pick it, or have no other mic (S-42).
+    private func showsCallQualityHint(_ reason: RoleStatus.Reason, input: AudioDevice?) -> Bool {
+        switch reason {
+        case .macOSChoice, .noRankedDeviceConnected, .differsFromRanking, .paused, .off:
+            CallQuality.headsetMicLowersPlayback(input: input, output: state.menu.currentDevice(for: .output))
+        default:
+            false
+        }
     }
 
     /// A button under the card when there's something to undo.

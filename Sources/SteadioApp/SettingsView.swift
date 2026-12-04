@@ -128,6 +128,26 @@ private struct SettingRow<Control: View>: View {
     }
 }
 
+/// Why the AirPods mic is best left off (S-42).
+private struct CallQualityNote: View {
+    var body: some View {
+        HStack(alignment: .top, spacing: 12) {
+            Image(systemName: "airpods.pro")
+                .font(.title3)
+                .foregroundStyle(.tint)
+                .frame(width: 30)
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Why keep the AirPods mic off?")
+                Text("While their mic is in use, AirPods and other Bluetooth headphones switch to call mode and the sound drops to low quality. With your Mac's mic, they keep playing in full quality.")
+                    .fixedSize(horizontal: false, vertical: true)
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .padding(.vertical, 4)
+    }
+}
+
 /// Rank devices per role (S-33). Steadio uses the highest-ranked one
 /// that's connected; unranked devices are never chosen automatically.
 private struct DevicesTab: View {
@@ -147,9 +167,15 @@ private struct DevicesTab: View {
                 .pickerStyle(.segmented)
             } footer: {
                 Text(role == .input
-                     ? "Put your best mic first to keep it when AirPods connect. Using the AirPods mic also lowers their sound quality."
+                     ? "Steadio uses the highest-ranked mic that's connected. Put your Mac's mic first to keep it when AirPods connect."
                      : "Steadio switches to the highest-ranked device that's connected.")
                     .foregroundStyle(.secondary)
+            }
+
+            if role == .input {
+                Section {
+                    CallQualityNote()
+                }
             }
 
             Section("Priority") {

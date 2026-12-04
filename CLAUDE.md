@@ -4,9 +4,9 @@ Steadio is a macOS menu bar app that keeps audio devices where the user wants th
 
 ## Where we left off (2026-12-04)
 
-- **Done:** M0 and M1 (S-13 verified with AirPods). CoreAudio device layer and `steadio` CLI, policy engine (S-31), tests (S-15; 53 passing overall), CI on GitHub Actions (S-03), logo (S-24), and a skeleton menu bar app (S-04), saved priority lists (S-30), the device menu (S-20), the menu bar icon (S-21), the settings window (S-23), Open at Login (S-22, needs a manual check), automatic switching (S-32), manual picks respected (S-34), flip-flop guard (S-41), ranking in Settings → Devices (S-33, needs a manual check), lid-closed fallback (S-43, needs a manual check).
+- **Done:** M0 and M1 (S-13 verified with AirPods). CoreAudio device layer and `steadio` CLI, policy engine (S-31), tests (S-15; 53 passing overall), CI on GitHub Actions (S-03), logo (S-24), and a skeleton menu bar app (S-04), saved priority lists (S-30), the device menu (S-20), the menu bar icon (S-21), the settings window (S-23), Open at Login (S-22, needs a manual check), automatic switching (S-32), manual picks respected (S-34), flip-flop guard (S-41), ranking in Settings → Devices (S-33, needs a manual check), lid-closed fallback (S-43, needs a manual check), call-quality explanation (S-42).
 - **Waiting on Mohamed:** S-22 check: from `build/Steadio.app`, turn on Open at Login in Settings → General, confirm Steadio appears in System Settings → General → Login Items, turn it off. S-33 check: connect AirPods, rank outputs AirPods then speakers and inputs MacBook mic only, then disconnect and reconnect the AirPods: output should follow the AirPods and the mic should stay on the MacBook. S-43 check: with AirPods connected and an external display, close the lid: the input should move to the AirPods mic and the menu should say "Stand-in"; open it and the input should return to the MacBook mic.
-- **Next for Claude:** S-42, then S-35 ignore list.
+- **Next for Claude:** S-35 ignore list, then M5 rules (S-50).
 
 ## Working agreements
 
@@ -26,6 +26,7 @@ Steadio is a macOS menu bar app that keeps audio devices where the user wants th
   - `AutoSwitcher.swift`: applies the policy after device changes, wake and launch, debounced to land after macOS's own switch.
   - `Hardware/Lid.swift`: `Lid.isClosed` (IOKit `AppleClamshellState`) and `LidMonitor` (clamshell change notifications). With the lid closed the built-in mic is unavailable (S-43); `PolicyEngine.plan(…, unavailable:, current:)` skips it and falls back if it's still in use.
   - `BluetoothBattery.swift`: battery levels from `system_profiler`, matched to audio devices by Bluetooth address (UID `50-F3-…:output` ↔ address `50:F3:…`).
+  - `CallQuality.swift`: whether the input is the mic of the headset playing the output (which drops playback to call quality, S-42).
   - `RoleStatus.swift`: the menu's "what and why" line per role.
   - `DeviceSymbol.swift`: `symbolNames(forOutput:)`, the SF Symbols for the menu bar icon.
   - `Settings.swift`: `Settings`, `SettingsStore` (JSON in Application Support) and priority-editing helpers.
