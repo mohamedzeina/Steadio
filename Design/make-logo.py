@@ -160,15 +160,26 @@ document = {
 }
 (bundle / "icon.json").write_text(json.dumps(document, indent=2) + "\n")
 
-# Glyph: track, level and pointer in black, knob as a ring, for template use.
-glyph = svg(
+# Glyph, for the menu bar. Template images use only transparency, so
+# the pointer is cut out of the knob rather than drawn in white, and
+# the view box is cropped to the mark so it fills the menu bar height.
+GLYPH_STROKE = TRACK_WIDTH * 1.7
+top = CY - TRACK_RADIUS - GLYPH_STROKE / 2
+bottom = polar(TRACK_RADIUS, SWEEP_START)[1] + GLYPH_STROKE / 2
+left = CX - TRACK_RADIUS - GLYPH_STROKE / 2
+GLYPH_BOX = (left, top, 2 * (CX - left), bottom - top)
+glyph = (
+    f'<svg xmlns="http://www.w3.org/2000/svg" width="{GLYPH_BOX[2]:.0f}" height="{GLYPH_BOX[3]:.0f}" '
+    f'viewBox="{GLYPH_BOX[0]:.1f} {GLYPH_BOX[1]:.1f} {GLYPH_BOX[2]:.1f} {GLYPH_BOX[3]:.1f}">\n'
+    f'<defs><mask id="cut"><rect x="0" y="0" width="1024" height="1024" fill="#FFFFFF"/>'
+    f'<line x1="{px:.1f}" y1="{py:.1f}" x2="{qx:.1f}" y2="{qy:.1f}" stroke="#000000" '
+    f'stroke-width="{POINTER_WIDTH * 1.5}" stroke-linecap="round"/></mask></defs>\n'
     f'<path d="{arc(TRACK_RADIUS, SWEEP_START, SWEEP_END)}" fill="none" stroke="#000000" stroke-opacity="0.35" '
-    f'stroke-width="{TRACK_WIDTH * 1.6}" stroke-linecap="round"/>'
+    f'stroke-width="{GLYPH_STROKE}" stroke-linecap="round"/>\n'
     f'<path d="{arc(TRACK_RADIUS, SWEEP_START, SETTING)}" fill="none" stroke="#000000" '
-    f'stroke-width="{TRACK_WIDTH * 1.6}" stroke-linecap="round"/>'
-    f'<circle cx="{CX}" cy="{CY}" r="{FACE_RADIUS}" fill="#000000"/>'
-    + pointer.replace(f'stroke="{AMBER}"', 'stroke="#FFFFFF"'),
-    size=512,
+    f'stroke-width="{GLYPH_STROKE}" stroke-linecap="round"/>\n'
+    f'<circle cx="{CX}" cy="{CY}" r="{FACE_RADIUS + 10}" fill="#000000" mask="url(#cut)"/>\n'
+    "</svg>\n"
 )
 (HERE / "glyph.svg").write_text(glyph)
 

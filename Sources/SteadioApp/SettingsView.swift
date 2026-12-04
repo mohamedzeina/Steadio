@@ -8,7 +8,7 @@ struct SettingsView: View {
 
     var body: some View {
         TabView {
-            GeneralTab(loginItem: state.loginItem)
+            GeneralTab(state: state)
                 .tabItem { Label("General", systemImage: "gearshape") }
             DevicesTab(state: state)
                 .tabItem { Label("Devices", systemImage: "hifispeaker.2") }
@@ -22,10 +22,20 @@ struct SettingsView: View {
 }
 
 private struct GeneralTab: View {
-    let loginItem: LoginItem
+    @Bindable var state: AppState
+    private var loginItem: LoginItem { state.loginItem }
 
     var body: some View {
         Form {
+            Section {
+                Picker("Menu bar icon", selection: $state.settings.menuBarIcon) {
+                    Text("Steadio").tag(MenuBarIconStyle.steadio)
+                    Text("Current output").tag(MenuBarIconStyle.currentOutput)
+                }
+            } footer: {
+                Text("\u{201C}Current output\u{201D} pictures the device you\u{2019}re listening on. macOS shows its own icon for AirPods, so the two can look alike.")
+                    .foregroundStyle(.secondary)
+            }
             Toggle("Open Steadio at login", isOn: Binding(
                 get: { loginItem.isEnabled || loginItem.needsApproval },
                 set: { loginItem.set(enabled: $0) }

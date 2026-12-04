@@ -1,15 +1,40 @@
 import Foundation
 
+/// What the menu bar shows.
+public enum MenuBarIconStyle: String, Sendable, Codable, CaseIterable {
+    /// Steadio's own knob. The default: macOS already shows its own
+    /// icon for AirPods, so picturing the device would duplicate it.
+    case steadio
+    /// A picture of the current output: AirPods, headphones, a display…
+    case currentOutput
+}
+
 /// Everything Steadio remembers between launches.
 public struct Settings: Sendable, Equatable, Codable {
     public var priorities: Priorities
     /// The last name seen for each ranked device, so a device that's
     /// offline can still be shown by name rather than by UID.
     public var deviceNames: [String: String]
+    public var menuBarIcon: MenuBarIconStyle
 
-    public init(priorities: Priorities = Priorities(), deviceNames: [String: String] = [:]) {
+    public init(
+        priorities: Priorities = Priorities(),
+        deviceNames: [String: String] = [:],
+        menuBarIcon: MenuBarIconStyle = .steadio
+    ) {
         self.priorities = priorities
         self.deviceNames = deviceNames
+        self.menuBarIcon = menuBarIcon
+    }
+
+    /// Settings saved by an older Steadio lack newer keys; those take
+    /// their defaults instead of failing the whole file.
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let defaults = Settings()
+        priorities = try container.decodeIfPresent(Priorities.self, forKey: .priorities) ?? defaults.priorities
+        deviceNames = try container.decodeIfPresent([String: String].self, forKey: .deviceNames) ?? defaults.deviceNames
+        menuBarIcon = try container.decodeIfPresent(MenuBarIconStyle.self, forKey: .menuBarIcon) ?? defaults.menuBarIcon
     }
 
     /// Remember the current names of connected devices.

@@ -25,6 +25,7 @@ cp "$bin/SteadioApp" "$app/Contents/MacOS/Steadio"
 sdk="$(xcrun --show-sdk-version)"
 vtool -set-build-version macos 14.0 "$sdk" -replace -output "$app/Contents/MacOS/Steadio" "$app/Contents/MacOS/Steadio"
 cp Design/Steadio.icns "$app/Contents/Resources/Steadio.icns"
+cp Design/MenuBarGlyph.png Design/MenuBarGlyph@2x.png "$app/Contents/Resources/"
 # The layered icon (macOS 26 and later draw it with Liquid Glass). actool
 # also writes a Steadio.icns, replacing the flat one copied above. It
 # resolves relative paths oddly and exits 0 on errors, hence absolute

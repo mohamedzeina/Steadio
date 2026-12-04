@@ -17,7 +17,7 @@ struct SteadioApp: App {
                 }
         } label: {
             // The label exists from launch, so it starts everything.
-            MenuBarIcon(model: state.menu)
+            MenuBarIcon(state: state)
                 .task { state.start() }
         }
 
@@ -27,18 +27,32 @@ struct SteadioApp: App {
     }
 }
 
-/// A picture of the current output: AirPods, headphones, a display…
+/// Steadio's knob, or a picture of the current output, as chosen in
+/// Settings → General.
 struct MenuBarIcon: View {
-    let model: DeviceMenuModel
+    let state: AppState
 
     var body: some View {
-        let output = model.currentDevice(for: .output)
-        let symbol = symbolNames(forOutput: output).first {
-            NSImage(systemSymbolName: $0, accessibilityDescription: nil) != nil
-        } ?? "speaker.wave.2"
-        Image(systemName: symbol)
-            .accessibilityLabel(output.map { "Steadio, output: \($0.name)" } ?? "Steadio, no output")
+        let output = state.menu.currentDevice(for: .output)
+        Group {
+            if state.settings.menuBarIcon == .steadio, let glyph = Self.glyph {
+                Image(nsImage: glyph)
+            } else {
+                Image(systemName: symbolNames(forOutput: output).first {
+                    NSImage(systemSymbolName: $0, accessibilityDescription: nil) != nil
+                } ?? "speaker.wave.2")
+            }
+        }
+        .accessibilityLabel(output.map { "Steadio, output: \($0.name)" } ?? "Steadio, no output")
     }
+
+    /// The knob as a template image, so macOS tints it for the menu bar.
+    /// Missing when the binary runs outside Steadio.app.
+    private static let glyph: NSImage? = {
+        guard let image = Bundle.main.image(forResource: "MenuBarGlyph") else { return nil }
+        image.isTemplate = true
+        return image
+    }()
 }
 
 /// Outputs and inputs, the current one checked; click to switch.

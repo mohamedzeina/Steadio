@@ -71,7 +71,7 @@ Done when `steadio watch` shows devices connecting and disconnecting live, and `
 Done when Steadio can replace the Sound menu for everyday switching.
 
 - [x] **S-20 Device menu.** Outputs and inputs listed with the current one checked; click to switch. Virtual devices go in a submenu. Backed by `DeviceMenuModel` in SteadioCore, tested with the fake.
-- [x] **S-21 Menu bar icon** that reflects the current output (speaker, headphones, AirPods, display). `symbolNames(forOutput:)` picks SF Symbols by name, then transport, with fallbacks for older macOS.
+- [x] **S-21 Menu bar icon** that reflects the current output (speaker, headphones, AirPods, display). By default it shows Steadio's knob (`Design/MenuBarGlyph*.png`, a template image), since macOS already shows its own AirPods icon and a device picture duplicated it. Settings → General can switch to "Current output", where `symbolNames(forOutput:)` picks SF Symbols by name, then transport.
 - [~] **S-22 Launch at login** with `SMAppService`.
   - *Status:* "Open at Login" toggle in the menu (`LoginItem.swift`), showing the real status and a link to System Settings when macOS wants approval. Needs a manual check: turn it on from `build/Steadio.app`, see Steadio under System Settings → General → Login Items, turn it off again.
 - [x] **S-23 Settings window** skeleton (General, Devices, Rules, About). General has Open at Login; Devices lists connected hardware and what's in use (ranking arrives with S-33); Rules is a placeholder; About shows the icon, version and repo.

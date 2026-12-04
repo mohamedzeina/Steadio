@@ -4,7 +4,7 @@
 #   AppIcon.iconset/  every size of the flat icon (16 to 1024 px)
 #   Steadio.icns      the same, packed; used on macOS 14 and 15
 #   logo-256.png      for the README
-#   glyph-*.png       the bare mark at 18 pt, 1x and 2x
+#   MenuBarGlyph*.png the bare mark for the menu bar, 16 pt tall, 1x and 2x
 #   preview.png       the layered icon in all six macOS appearances, as
 #                     macOS 27 draws them (needs Xcode's Icon Composer)
 #
@@ -24,8 +24,10 @@ done
 iconutil -c icns AppIcon.iconset -o Steadio.icns
 
 rsvg-convert -w 256 -h 256 icon.svg -o logo-256.png
-rsvg-convert -w 18 -h 18 glyph.svg -o glyph-18.png
-rsvg-convert -w 36 -h 36 glyph.svg -o glyph-18@2x.png
+# Menu bar glyph: 16 pt tall, as a template image (1x and 2x).
+rm -f glyph-18.png glyph-18@2x.png
+rsvg-convert -h 16 glyph.svg -o MenuBarGlyph.png
+rsvg-convert -h 32 glyph.svg -o MenuBarGlyph@2x.png
 
 ictool="$(xcode-select -p)/../Applications/Icon Composer.app/Contents/Executables/ictool"
 if [ -x "$ictool" ]; then
@@ -56,4 +58,4 @@ else
     echo "note: Icon Composer not found; skipped preview.png"
 fi
 
-echo "rendered AppIcon.iconset, Steadio.icns, logo-256.png, glyphs and preview.png"
+echo "rendered AppIcon.iconset, Steadio.icns, logo-256.png, MenuBarGlyph and preview.png"

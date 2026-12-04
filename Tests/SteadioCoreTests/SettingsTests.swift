@@ -52,6 +52,20 @@ import Testing
         ])
     }
 
+    @Test func olderSettingsFilesStillLoad() throws {
+        // Written before menuBarIcon existed.
+        let old = #"{"deviceNames":{"a":"Speakers"},"priorities":{"input":[],"output":["a"],"systemOutput":[]}}"#
+        let settings = try JSONDecoder().decode(Settings.self, from: Data(old.utf8))
+        #expect(settings.priorities.output == ["a"])
+        #expect(settings.menuBarIcon == .steadio)
+    }
+
+    @Test func menuBarIconRoundTrips() throws {
+        let settings = Settings(menuBarIcon: .currentOutput)
+        let decoded = try JSONDecoder().decode(Settings.self, from: JSONEncoder().encode(settings))
+        #expect(decoded == settings)
+    }
+
     @Test func neverSeenDeviceFallsBackToUID() {
         let settings = Settings(priorities: Priorities(input: ["mystery"]))
         #expect(settings.ranked(.input, connected: []).first?.name == "mystery")
