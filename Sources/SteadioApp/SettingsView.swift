@@ -10,14 +10,14 @@ struct SettingsView: View {
         TabView {
             GeneralTab(loginItem: state.loginItem)
                 .tabItem { Label("General", systemImage: "gearshape") }
-            DevicesTab(model: state.menu)
+            DevicesTab(state: state)
                 .tabItem { Label("Devices", systemImage: "hifispeaker.2") }
             RulesTab()
                 .tabItem { Label("Rules", systemImage: "list.bullet.rectangle") }
             AboutTab()
                 .tabItem { Label("About", systemImage: "info.circle") }
         }
-        .frame(width: 520, height: 360)
+        .frame(width: 560, height: 440)
     }
 }
 
@@ -44,39 +44,118 @@ private struct GeneralTab: View {
     }
 }
 
+/// Rank devices per role (S-33). Steadio uses the highest-ranked one
+/// that's connected; unranked devices are never chosen automatically.
 private struct DevicesTab: View {
-    let model: DeviceMenuModel
+    let state: AppState
+    @State private var role: DefaultRole = .output
 
     var body: some View {
-        Form {
-            Section("Outputs") { rows(for: .output) }
-            Section("Inputs") { rows(for: .input) }
-            Section {
-                Text("Soon: rank these, and Steadio will always use your top connected device.")
-                    .foregroundStyle(.secondary)
+        VStack(alignment: .leading, spacing: 0) {
+            Picker("", selection: $role) {
+                Text("Output").tag(DefaultRole.output)
+                Text("Input").tag(DefaultRole.input)
             }
-        }
-        .formStyle(.grouped)
-    }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            .frame(maxWidth: 240)
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 10)
 
-    @ViewBuilder
-    private func rows(for role: DefaultRole) -> some View {
-        let devices = model.hardware(for: role)
-        if devices.isEmpty {
-            Text("None connected").foregroundStyle(.secondary)
-        }
-        ForEach(devices) { device in
-            HStack {
-                Label(device.name, systemImage: role == .output
-                      ? symbolNames(forOutput: device).first { NSImage(systemSymbolName: $0, accessibilityDescription: nil) != nil } ?? "speaker.wave.2"
-                      : "mic")
-                Spacer()
-                if model.isCurrent(device, for: role) {
-                    Text("In use").foregroundStyle(.secondary)
+            List {
+                Section {
+                    let ranked = state.settings.ranked(role, connected: state.menu.devices)
+                    if ranked.isEmpty {
+                        Text("Nothing ranked yet, so macOS chooses. Add devices below.")
+                            .foregroundStyle(.secondary)
+                    }
+                    ForEach(Array(ranked.enumerated()), id: \.element.id) { index, row in
+                        RankedRow(index: index, row: row, role: role, state: state)
+                    }
+                    .onMove { source, destination in
+                        state.settings.priorities.move(role, fromOffsets: source, toOffset: destination)
+                        state.applyPriorities()
+                    }
+                } header: {
+                    Text("Priority — drag to reorder")
+                } footer: {
+                    Text(role == .input
+                         ? "Rank your best mic first to keep it when AirPods connect."
+                         : "Steadio switches to the highest-ranked device that's connected.")
+                        .foregroundStyle(.secondary)
+                }
+
+                let unranked = state.menu.hardware(for: role).filter { !state.settings.priorities[role].contains($0.uid) }
+                if !unranked.isEmpty {
+                    Section("Not ranked") {
+                        ForEach(unranked) { device in
+                            HStack {
+                                DeviceLabel(name: device.name, symbol: symbol(for: device, role: role))
+                                Spacer()
+                                Button("Add") {
+                                    state.settings.noteNames(of: [device])
+                                    state.settings.priorities.append(device.uid, for: role)
+                                    state.applyPriorities()
+                                }
+                            }
+                        }
+                    }
                 }
             }
         }
     }
+}
+
+private struct RankedRow: View {
+    let index: Int
+    let row: RankedDevice
+    let role: DefaultRole
+    let state: AppState
+
+    var body: some View {
+        HStack {
+            Text("\(index + 1)")
+                .monospacedDigit()
+                .foregroundStyle(.secondary)
+                .frame(width: 18, alignment: .trailing)
+            // Offline devices are pictured from their saved name.
+            let device = state.menu.devices.first { $0.uid == row.uid }
+                ?? AudioDevice(uid: row.uid, name: row.name, transport: .unknown, inputChannels: 1, outputChannels: 1)
+            DeviceLabel(name: row.name, symbol: symbol(for: device, role: role))
+                .opacity(row.isConnected ? 1 : 0.5)
+            Spacer()
+            if state.menu.defaults[role] == row.uid {
+                Text("In use").foregroundStyle(.secondary)
+            } else if !row.isConnected {
+                Text("Offline").foregroundStyle(.tertiary)
+            }
+            Button {
+                state.settings.priorities.remove(row.uid, from: role)
+                state.applyPriorities()
+            } label: {
+                Image(systemName: "minus.circle")
+            }
+            .buttonStyle(.borderless)
+            .help("Stop ranking \(row.name)")
+        }
+    }
+}
+
+private struct DeviceLabel: View {
+    let name: String
+    let symbol: String
+
+    var body: some View {
+        Label(name, systemImage: symbol)
+    }
+}
+
+/// The symbol for a device row: the output's picture, or a mic.
+private func symbol(for device: AudioDevice?, role: DefaultRole) -> String {
+    guard role == .output else { return "mic" }
+    return symbolNames(forOutput: device).first {
+        NSImage(systemSymbolName: $0, accessibilityDescription: nil) != nil
+    } ?? "speaker.wave.2"
 }
 
 private struct RulesTab: View {
