@@ -139,8 +139,9 @@ private struct DevicesTab: View {
                             .foregroundStyle(.secondary)
                             .frame(width: 30)
                         VStack(alignment: .leading, spacing: 2) {
-                            Text("Nothing ranked yet")
-                            Text("macOS chooses for now. Add a device below.")
+                            Text("Nothing ranked")
+                            Text("Steadio leaves this to macOS. The current device stays until something connects or you switch.")
+                                .fixedSize(horizontal: false, vertical: true)
                                 .font(.callout)
                                 .foregroundStyle(.secondary)
                         }
