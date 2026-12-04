@@ -48,7 +48,7 @@ These shape the plan. Each has an item below.
 ## M0 Foundation
 
 - [ ] **S-01 Install Xcode** (Mohamed). Free from the Mac App Store. Needed for tests (Swift Testing isn't in the Command Line Tools), the app target, signing and Instruments.
-- [ ] **S-02 Package layout.** `Package.swift` with the `SteadioCore` library and the `steadio` executable; `swift build` works with the Command Line Tools.
+- [x] **S-02 Package layout.** `Package.swift` with the `SteadioCore` library and the `steadio` executable; `swift build` works with the Command Line Tools.
 - [ ] **S-03 CI.** GitHub Actions on a macOS runner (free for public repos): build and test on every push and pull request.
 - [ ] **S-04 App target.** Xcode project with a menu-bar-only app (`MenuBarExtra`, no Dock icon) that depends on `SteadioCore`.
 
