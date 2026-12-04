@@ -6,7 +6,7 @@ Status: `[ ]` to do · `[~]` in progress · `[x]` done
 
 ## Now / next / later
 
-- **Now:** M0 and M1 are done. Tests (S-15), CI (S-03), the app target (S-04), the policy engine (S-31) and the logo (S-24) are done. Priority lists (S-30) are saved. The device menu (S-20) works. The menu bar icon follows the output (S-21). Open at Login (S-22) awaits a manual check; the settings window (S-23) is in. Priorities apply automatically (S-32) and can be ranked in Settings (S-33). Manual picks are respected (S-34). The flip-flop guard is in (S-41), the lid-closed fallback (S-43) and the call-quality explanation (S-42), which completes M4 mic pinning (S-40). Devices can be ignored (S-35). Rules work (S-50 to S-53, checked by hand). Next: S-55 "why this device" with rules, then M6 polish.
+- **Now:** M0 and M1 are done. Tests (S-15), CI (S-03), the app target (S-04), the policy engine (S-31) and the logo (S-24) are done. Priority lists (S-30) are saved. The device menu (S-20) works. The menu bar icon follows the output (S-21). Open at Login (S-22) awaits a manual check; the settings window (S-23) is in. Priorities apply automatically (S-32) and can be ranked in Settings (S-33). Manual picks are respected (S-34). The flip-flop guard is in (S-41), the lid-closed fallback (S-43) and the call-quality explanation (S-42), which completes M4 mic pinning (S-40). Devices can be ignored (S-35). Rules work (S-50 to S-53, checked by hand). M6: the activity log (S-63) is done; notifications (S-60) and the cycle-outputs shortcut (S-61) are built but untested. Next: S-64 accessibility, then S-62 onboarding; S-65 waits on an Xcode project.
 - **Next:** M6 polish.
 - **Later:** M6 polish, M7 release.
 
@@ -119,8 +119,8 @@ Done when "when Zoom is running, use the headset" works.
 
 ## M6 Polish
 
-- [~] **S-60 Optional notifications** when Steadio switches a device. Settings → General → "Notify when switching" (off by default) asks macOS for permission, then posts one notification per switch ("Output → AirPods Pro", "Your #1" or the rule) and one when the flip-flop guard backs off. Changes by macOS or you aren't notified. Needs a manual check: turn it on, allow, and connect AirPods.
-- [~] **S-61 Keyboard shortcut** to cycle outputs. Settings → General → "Cycle outputs": Off, ⌃⌥O or ⌃⌥⌘O (Carbon hot key, no permission needed). Order: connected ranked outputs, then the rest, skipping ignored ones (`OutputCycle`). Counts as your pick; a glass panel near the bottom of the screen names the new output. Needs a manual check.
+- [~] **S-60 Optional notifications** when Steadio switches a device. Settings → General → "Notify when switching" (off by default) asks macOS for permission, then posts one notification per switch ("Output → AirPods Pro", "Your #1" or the rule) and one when the flip-flop guard backs off. Changes by macOS or you aren't notified. *Untested:* needs a manual check: turn it on, allow, and connect AirPods.
+- [~] **S-61 Keyboard shortcut** to cycle outputs. Settings → General → "Cycle outputs": Off, ⌃⌥O or ⌃⌥⌘O (Carbon hot key, no permission needed). Order: connected ranked outputs, then the rest, skipping ignored ones (`OutputCycle`). Counts as your pick; a glass panel near the bottom of the screen names the new output. *Untested:* needs a manual check.
 - [ ] **S-62 First-run onboarding:** pick your main output and mic in under a minute.
 - [x] **S-63 Diagnostics:** a log of recent switches and why, exportable for bug reports. Settings → Activity lists the last 200 changes (Steadio's with the reason, macOS's, yours, back-offs) until Steadio quits; Copy as Text adds the version, macOS and devices. `ActivityLog` in core; the switcher reports via `onApply`, `onObserve`, `onBackOff`.
 - [ ] **S-64 Accessibility:** VoiceOver labels and full keyboard navigation.

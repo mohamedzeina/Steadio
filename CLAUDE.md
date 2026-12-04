@@ -2,11 +2,17 @@
 
 Steadio is a macOS menu bar app that keeps audio devices where the user wants them: device priority, mic pinning when AirPods connect, and context rules. See `README.md` for the product and `BACKLOG.md` for the plan. **`BACKLOG.md` is the source of truth for what's done and what's next.**
 
-## Where we left off (2026-12-04)
+## Where we left off (2026-12-04, end of session)
 
-- **Done:** M0 and M1 (S-13 verified with AirPods). CoreAudio device layer and `steadio` CLI, policy engine (S-31), tests (S-15; 53 passing overall), CI on GitHub Actions (S-03), logo (S-24), and a skeleton menu bar app (S-04), saved priority lists (S-30), the device menu (S-20), the menu bar icon (S-21), the settings window (S-23), Open at Login (S-22, needs a manual check), automatic switching (S-32), manual picks respected (S-34), flip-flop guard (S-41), ranking in Settings → Devices (S-33, checked with AirPods), lid-closed fallback (S-43, checked with the lid closed), call-quality explanation (S-42), ignore list (S-35), rules: model, app and display conditions, editor (S-50 to S-53, checked with AirPods), activity log (S-63), notifications (S-60, needs a manual check), cycle-outputs shortcut (S-61, needs a manual check).
-- **Waiting on Mohamed:** S-22 check: from `build/Steadio.app`, turn on Open at Login in Settings → General, confirm Steadio appears in System Settings → General → Login Items, turn it off. S-60 check: turn on "Notify when switching" in Settings → General, allow notifications, connect AirPods: one notification with what moved and why. S-61 check: pick ⌃⌥O under "Cycle outputs" in Settings → General, press it: output moves to the next device and a panel names it.
-- **Next for Claude:** M6: S-65 App Intents, S-64 accessibility, S-62 onboarding.
+- **Milestones:** M0, M1, M3, M4 and M5 are done; M2 is done apart from S-22's manual check. M6 polish is in progress. 139 tests pass; everything is committed and pushed.
+- **Done and checked by hand:** S-13 (AirPods log), S-33 (ranking), S-43 (lid closed), M5 rules (an app rule with AirPods), S-63 activity log (seen with real switches).
+- **Built but untested by Mohamed** (marked `[~]` in `BACKLOG.md`):
+  - S-22 Open at Login: from `build/Steadio.app`, turn it on in Settings → General, confirm Steadio appears in System Settings → General → Login Items, turn it off.
+  - S-60 notifications: turn on "Notify when switching" in Settings → General, allow notifications, connect AirPods: one notification with what moved and why.
+  - S-61 cycle-outputs shortcut: pick ⌃⌥O under "Cycle outputs" in Settings → General, press it: output moves to the next device and a glass panel names it.
+- **Next for Claude:** S-64 accessibility (VoiceOver labels, keyboard navigation), then S-62 first-run onboarding.
+- **Open decision for Mohamed:** S-65 Shortcuts/Spotlight actions need Xcode's App Intents metadata step, which SwiftPM builds skip, so they wouldn't appear in Shortcuts. It means adding an Xcode project; suggested to revisit with S-70 distribution.
+- **Skipped:** S-54 Wi-Fi condition (needs Location Services; the display condition covers most cases).
 
 ## Working agreements
 
