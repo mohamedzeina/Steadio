@@ -6,8 +6,7 @@ Status: `[ ]` to do · `[~]` in progress · `[x]` done
 
 ## Now / next / later
 
-- **Now:** M1 device layer is done apart from a manual check (S-13) and tests (S-15). S-31 policy engine is written; its tests compile and wait to run. Logo done (S-24).
-- **Blocked on the Xcode license (S-01):** running tests (S-15, S-31), CI (S-03), the app target (S-04) and M2 menu bar MVP.
+- **Now:** M1 device layer is done apart from a manual check (S-13) and tests (S-15). S-31 policy engine and S-24 logo are done. Next: S-15 tests, S-03 CI, S-04 app target.
 - **Next:** M2 menu bar MVP, then M3 priorities.
 - **Later:** M4 mic pinning, M5 rules, M6 polish, M7 release.
 
@@ -48,7 +47,7 @@ These shape the plan. Each has an item below.
 
 ## M0 Foundation
 
-- [~] **S-01 Install Xcode** (Mohamed). Installed (27.2); still needs `sudo xcodebuild -license accept`. Free from the Mac App Store. Needed for tests (Swift Testing isn't in the Command Line Tools), the app target, signing and Instruments.
+- [x] **S-01 Install Xcode** (Mohamed). Xcode 27.2, license accepted. Free from the Mac App Store. Needed for tests (Swift Testing isn't in the Command Line Tools), the app target, signing and Instruments.
 - [x] **S-02 Package layout.** `Package.swift` with the `SteadioCore` library and the `steadio` executable; `swift build` works with the Command Line Tools.
 - [ ] **S-03 CI.** GitHub Actions on a macOS runner (free for public repos): build and test on every push and pull request.
 - [ ] **S-04 App target.** Xcode project with a menu-bar-only app (`MenuBarExtra`, no Dock icon) that depends on `SteadioCore`.
@@ -81,8 +80,7 @@ Done when Steadio can replace the Sound menu for everyday switching.
 Done when unplugging and replugging devices always lands on your top-ranked available device.
 
 - [ ] **S-30 Priority lists.** Ranked device UIDs for output and for input, saved between launches; disconnected devices stay in the list, shown as offline.
-- [~] **S-31 Policy engine.** Pure function: connected devices + priorities → desired defaults. Fully unit tested, including empty lists, unknown devices and ties.
-  - *Status:* `PolicyEngine.plan(devices:priorities:)` and `Plan.changes(from:)` written, with Swift Testing tests that compile. Tick once `swift test` runs them green (needs the Xcode license accepted, see S-01).
+- [x] **S-31 Policy engine.** Pure function: connected devices + priorities → desired defaults. Fully unit tested, including empty lists, unknown devices and ties.
 - [ ] **S-32 Apply automatically** on device connect/disconnect, wake from sleep and launch, debounced so a burst of changes applies once.
 - [ ] **S-33 Drag-to-reorder UI** in Settings → Devices.
 - [ ] **S-34 Respect manual choices.** Spike first: can a change made by the user be told apart from one macOS makes? Then implement "your manual pick wins until that device disconnects".
