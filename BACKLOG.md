@@ -6,7 +6,7 @@ Status: `[ ]` to do · `[~]` in progress · `[x]` done
 
 ## Now / next / later
 
-- **Now:** M1 device layer is done apart from a manual check (S-13). Tests (S-15), CI (S-03), the app target (S-04), the policy engine (S-31) and the logo (S-24) are done. Next: S-30 priority lists, then M2 menu bar MVP (S-20 onwards).
+- **Now:** M1 device layer is done apart from a manual check (S-13). Tests (S-15), CI (S-03), the app target (S-04), the policy engine (S-31) and the logo (S-24) are done. Priority lists (S-30) are saved. Next: M2 menu bar MVP (S-20 onwards), then S-32 applying priorities automatically.
 - **Next:** M2 menu bar MVP, then M3 priorities.
 - **Later:** M4 mic pinning, M5 rules, M6 polish, M7 release.
 
@@ -80,7 +80,8 @@ Done when Steadio can replace the Sound menu for everyday switching.
 
 Done when unplugging and replugging devices always lands on your top-ranked available device.
 
-- [ ] **S-30 Priority lists.** Ranked device UIDs for output and for input, saved between launches; disconnected devices stay in the list, shown as offline.
+- [x] **S-30 Priority lists.** Ranked device UIDs for output and for input, saved between launches; disconnected devices stay in the list, shown as offline.
+  - `Settings` (priorities + last-known device names) saved by `SettingsStore` to `~/Library/Application Support/Steadio/settings.json`. `Settings.ranked(_:connected:)` gives the rows the UI shows, offline ones included; `Priorities.move` follows SwiftUI's `onMove` for S-33.
 - [x] **S-31 Policy engine.** Pure function: connected devices + priorities → desired defaults. Fully unit tested, including empty lists, unknown devices and ties.
 - [ ] **S-32 Apply automatically** on device connect/disconnect, wake from sleep and launch, debounced so a burst of changes applies once.
 - [ ] **S-33 Drag-to-reorder UI** in Settings → Devices.

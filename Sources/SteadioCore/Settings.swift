@@ -1,0 +1,103 @@
+import Foundation
+
+/// Everything Steadio remembers between launches.
+public struct Settings: Sendable, Equatable, Codable {
+    public var priorities: Priorities
+    /// The last name seen for each ranked device, so a device that's
+    /// offline can still be shown by name rather than by UID.
+    public var deviceNames: [String: String]
+
+    public init(priorities: Priorities = Priorities(), deviceNames: [String: String] = [:]) {
+        self.priorities = priorities
+        self.deviceNames = deviceNames
+    }
+
+    /// Remember the current names of connected devices.
+    public mutating func noteNames(of devices: [AudioDevice]) {
+        for device in devices { deviceNames[device.uid] = device.name }
+    }
+
+    /// The priority list for `role` as rows for the UI: every ranked
+    /// device, connected or not, in rank order.
+    public func ranked(_ role: DefaultRole, connected: [AudioDevice]) -> [RankedDevice] {
+        let online = Dictionary(connected.map { ($0.uid, $0) }, uniquingKeysWith: { first, _ in first })
+        return priorities[role].map { uid in
+            RankedDevice(
+                uid: uid,
+                name: online[uid]?.name ?? deviceNames[uid] ?? uid,
+                isConnected: online[uid]?.supports(role.direction) ?? false
+            )
+        }
+    }
+}
+
+/// One row of a priority list.
+public struct RankedDevice: Sendable, Equatable, Identifiable {
+    public let uid: String
+    public let name: String
+    public let isConnected: Bool
+    public var id: String { uid }
+}
+
+extension Priorities {
+    /// Put `uid` at the top of `role`'s list, adding it if it's new.
+    public mutating func moveToTop(_ uid: String, for role: DefaultRole) {
+        self[role].removeAll { $0 == uid }
+        self[role].insert(uid, at: 0)
+    }
+
+    /// Add `uid` at the bottom of `role`'s list unless it's already there.
+    public mutating func append(_ uid: String, for role: DefaultRole) {
+        guard !self[role].contains(uid) else { return }
+        self[role].append(uid)
+    }
+
+    public mutating func remove(_ uid: String, from role: DefaultRole) {
+        self[role].removeAll { $0 == uid }
+    }
+
+    /// Move rows the way SwiftUI's `onMove` reports it: the indices being
+    /// dragged, and the index they're dropped before.
+    public mutating func move(_ role: DefaultRole, fromOffsets source: IndexSet, toOffset destination: Int) {
+        var list = self[role]
+        let moving = source.sorted().filter { list.indices.contains($0) }.map { list[$0] }
+        let shift = source.filter { $0 < destination }.count
+        for index in source.sorted(by: >) where list.indices.contains(index) {
+            list.remove(at: index)
+        }
+        let target = min(max(destination - shift, 0), list.count)
+        list.insert(contentsOf: moving, at: target)
+        self[role] = list
+    }
+}
+
+/// Loads and saves `Settings` as JSON.
+public struct SettingsStore: Sendable {
+    public let url: URL
+
+    public init(url: URL) {
+        self.url = url
+    }
+
+    /// `~/Library/Application Support/Steadio/settings.json`.
+    public static func standard() throws -> SettingsStore {
+        let support = try FileManager.default.url(
+            for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true
+        )
+        return SettingsStore(url: support.appending(path: "Steadio/settings.json"))
+    }
+
+    /// The saved settings, or defaults if nothing has been saved yet.
+    public func load() throws -> Settings {
+        guard FileManager.default.fileExists(atPath: url.path) else { return Settings() }
+        return try JSONDecoder().decode(Settings.self, from: Data(contentsOf: url))
+    }
+
+    /// Write atomically, so a crash mid-save never leaves a broken file.
+    public func save(_ settings: Settings) throws {
+        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+        try encoder.encode(settings).write(to: url, options: .atomic)
+    }
+}
