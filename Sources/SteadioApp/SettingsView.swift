@@ -21,7 +21,21 @@ struct SettingsView: View {
                 .tabItem { Label("About", systemImage: "info.circle") }
                 .tag(SettingsTab.about)
         }
-        .frame(width: 560, height: 540)
+        .frame(minWidth: 560, idealWidth: 560, minHeight: 540, idealHeight: 540)
+        // A menu-bar-only app is never the active app, so its windows stay
+        // inactive: grey traffic lights, dimmed title. While Settings is open
+        // Steadio acts like a normal app (Dock, ⌘-Tab), then steps back.
+        .onAppear {
+            NSApp.setActivationPolicy(.regular)
+            NSApp.activate(ignoringOtherApps: true)
+            // SwiftUI's Settings window can only be closed; let it be
+            // minimised and zoomed too, like other windows.
+            DispatchQueue.main.async {
+                let window = NSApp.windows.first { $0.identifier?.rawValue == "com_apple_SwiftUI_Settings_window" }
+                window?.styleMask.formUnion([.miniaturizable, .resizable])
+            }
+        }
+        .onDisappear { NSApp.setActivationPolicy(.accessory) }
     }
 }
 

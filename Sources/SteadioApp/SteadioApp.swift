@@ -23,6 +23,8 @@ struct SteadioApp: App {
         Settings {
             SettingsView(state: state)
         }
+        .defaultSize(width: 560, height: 540)
+        .windowResizability(.contentMinSize)
     }
 }
 
