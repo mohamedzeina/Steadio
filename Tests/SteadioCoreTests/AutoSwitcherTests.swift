@@ -119,6 +119,17 @@ import Testing
         #expect(system.setDefaultCalls.isEmpty)
     }
 
+    @Test func pausedSwitchesNothing() throws {
+        let (switcher, system) = setUp()
+        system.connect(Fixtures.usbMic)
+        var paused = true
+        switcher.isPaused = { paused }
+        #expect(switcher.applyNow().isEmpty)
+        #expect(try system.defaults().input == Fixtures.mic.uid)
+        paused = false
+        #expect(switcher.applyNow().map(\.uid) == [Fixtures.usbMic.uid])
+    }
+
     @Test func failedSwitchIsReported() {
         // A ranked device that vanishes between planning and switching.
         let (_, system) = setUp()

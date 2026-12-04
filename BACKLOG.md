@@ -75,6 +75,7 @@ Done when Steadio can replace the Sound menu for everyday switching.
 - [~] **S-22 Launch at login** with `SMAppService`.
   - *Status:* "Open at Login" toggle in Settings → General (`LoginItem.swift`; kept out of the menu, which is for everyday switching), showing the real status and a link to System Settings when macOS wants approval. Needs a manual check: turn it on from `build/Steadio.app`, see Steadio under System Settings → General → Login Items, turn it off again.
 - [x] **S-23 Settings window** skeleton (General, Devices, Rules, About). General has Open at Login; Devices lists connected hardware and what's in use (ranking arrives with S-33); Rules is a placeholder; About shows the icon, version and repo.
+- [ ] **S-25 AirPlay devices.** AirPlay speakers and TVs appear in the Sound menu but only reach CoreAudio once selected, so Steadio can't list or rank them yet. Find out how the Sound menu sees them.
 - [x] **S-24 Logo and app icon.** A hi-fi knob set to a chosen position, its amber arc lit up to there: you choose where audio goes and it stays set. `Design/make-logo.py` writes the flat `icon.svg` (for `Steadio.icns`, macOS 14 and 15, and the README), the layered Icon Composer `Steadio.icon` (Liquid Glass on macOS 26 and later) and `glyph.svg`. `render-icons.sh` renders the PNGs, the `.icns` and `preview.png` (all six macOS 27 appearances, via Xcode's `ictool`); `scripts/bundle-app.sh` compiles `Steadio.icon` into `Assets.car`.
 
 ## M3 Device priority
@@ -109,7 +110,8 @@ Done when "when Zoom is running, use the headset" works.
 - [ ] **S-52 Condition: display connected** (e.g. at the desk → desk speakers).
 - [ ] **S-53 Rule editor UI.**
 - [ ] **S-54 Condition: Wi-Fi network** (stretch; needs Location permission).
-- [ ] **S-55 "Why this device?"** The menu says which rule or priority chose the current device. Builds trust and makes bugs easy to report.
+- [~] **S-55 "Why this device?"** The menu says which rule or priority chose the current device. Builds trust and makes bugs easy to report.
+  - *Status:* the menu now leads with what Steadio is keeping and why (`RoleStatus`: "Your #1 of 2", "macOS's choice", "Your #1 available is …", "paused"), plus Pause for 1 Hour; manual switching moved to submenus, since the Sound menu covers it. Rules come with M5.
 
 ## M6 Polish
 

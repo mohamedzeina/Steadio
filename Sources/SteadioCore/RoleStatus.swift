@@ -1,0 +1,64 @@
+/// What the menu says about one default: which device is in use and why
+/// (S-55 in its first form).
+public struct RoleStatus: Sendable, Equatable {
+    public enum Reason: Sendable, Equatable {
+        /// Your device at this rank (0 = top) out of `of` ranked.
+        case ranked(rank: Int, of: Int)
+        /// Nothing ranked for this role, so macOS decides.
+        case macOSChoice
+        /// Devices are ranked, but none of them is connected.
+        case noRankedDeviceConnected
+        /// The device in use isn't the one the ranking wants: picked by
+        /// hand, or Steadio is about to switch. `preferred` is the name of
+        /// the ranked device.
+        case differsFromRanking(preferred: String)
+        case paused
+    }
+
+    /// Name of the device in use, nil if there's none.
+    public let deviceName: String?
+    public let reason: Reason
+
+    /// One short line for the menu, under the device name.
+    public var detail: String {
+        switch reason {
+        case let .ranked(rank, count): count == 1 ? "Your only ranked device" : "Your #\(rank + 1) of \(count)"
+        case .macOSChoice: "macOS's choice · nothing ranked"
+        case .noRankedDeviceConnected: "None of your ranked devices is connected"
+        case let .differsFromRanking(preferred): "Your #1 available is \(preferred)"
+        case .paused: "Steadio is paused"
+        }
+    }
+
+    public init(deviceName: String?, reason: Reason) {
+        self.deviceName = deviceName
+        self.reason = reason
+    }
+
+    public init(
+        _ role: DefaultRole,
+        devices: [AudioDevice],
+        defaults: DefaultDevices,
+        priorities: Priorities,
+        paused: Bool
+    ) {
+        let current = defaults[role]
+        deviceName = current.map { uid in devices.first { $0.uid == uid }?.name ?? uid }
+        if paused {
+            reason = .paused
+            return
+        }
+        switch PolicyEngine.choose(role, devices: devices, ranked: priorities[role]) {
+        case .noPriorities:
+            reason = .macOSChoice
+        case .noRankedDeviceConnected:
+            reason = .noRankedDeviceConnected
+        case let .use(uid, rank):
+            if uid == current {
+                reason = .ranked(rank: rank, of: priorities[role].count)
+            } else {
+                reason = .differsFromRanking(preferred: devices.first { $0.uid == uid }?.name ?? uid)
+            }
+        }
+    }
+}

@@ -24,6 +24,7 @@ Steadio is a macOS menu bar app that keeps audio devices where the user wants th
   - `PolicyEngine.swift`: `Priorities` and `PolicyEngine.plan` (devices + priorities → `Plan`, with `changes(from:)`).
   - `DeviceMenuModel.swift`: `@Observable` state for the menu (devices, defaults, `select`), fed by `events()`.
   - `AutoSwitcher.swift`: applies the policy after device changes, wake and launch, debounced to land after macOS's own switch.
+  - `RoleStatus.swift`: the menu's "what and why" line per role.
   - `DeviceSymbol.swift`: `symbolNames(forOutput:)`, the SF Symbols for the menu bar icon.
   - `Settings.swift`: `Settings`, `SettingsStore` (JSON in Application Support) and priority-editing helpers.
   - `CoreAudio/`: the real implementation (`CoreAudioSystem`), typed property wrappers, and the property listeners behind `events()`.

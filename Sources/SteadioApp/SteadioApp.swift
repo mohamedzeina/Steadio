@@ -10,7 +10,7 @@ struct SteadioApp: App {
 
     var body: some Scene {
         MenuBarExtra {
-            DeviceMenu(model: state.menu)
+            DeviceMenu(state: state)
                 .onAppear { state.start() }
         } label: {
             // The label exists from launch, so it starts everything.
@@ -52,38 +52,70 @@ struct MenuBarIcon: View {
     }()
 }
 
-/// Outputs and inputs, the current one checked; click to switch.
+/// The menu: what Steadio is keeping and why, a pause switch, and
+/// manual switching for the odd time it's needed. Picking devices by hand
+/// is the Sound menu's job; Steadio's is keeping them where you want.
 struct DeviceMenu: View {
-    let model: DeviceMenuModel
+    let state: AppState
+    private var model: DeviceMenuModel { state.menu }
 
     var body: some View {
         if let error = model.lastError {
             Text(error)
             Divider()
         }
-        section("Output", role: .output)
+        Section(header) {
+            status("Output", .output)
+            status("Input", .input)
+        }
+        if let until = state.pausedUntil, state.isPaused {
+            Divider()
+            Button("Resume Now (paused until \(until.formatted(date: .omitted, time: .shortened)))") {
+                state.resume()
+            }
+        } else if isSetUp {
+            Divider()
+            Button("Pause for 1 Hour") { state.pause(for: .seconds(3600)) }
+        }
         Divider()
-        section("Input", role: .input)
+        switchMenu("Switch Output", role: .output)
+        switchMenu("Switch Input", role: .input)
         Divider()
         SettingsButton()
-        Text("Steadio \(Steadio.version)")
         Button("Quit Steadio") { NSApp.terminate(nil) }
             .keyboardShortcut("q")
     }
 
-    @ViewBuilder
-    private func section(_ title: String, role: DefaultRole) -> some View {
-        Section(title) {
+    /// Something is ranked, so Steadio has something to keep.
+    private var isSetUp: Bool {
+        !state.settings.priorities.output.isEmpty || !state.settings.priorities.input.isEmpty
+    }
+
+    private var header: String {
+        if state.isPaused { return "Steadio is paused" }
+        return isSetUp ? "Steadio is keeping" : "Not set up yet · rank devices in Settings"
+    }
+
+    /// "Output: AirPods Pro" with why underneath. Opens Settings.
+    private func status(_ title: String, _ role: DefaultRole) -> some View {
+        let status = state.status(role)
+        return SettingsButton {
+            Text("\(title): \(status.deviceName ?? "None")")
+            Text(status.detail)
+        }
+    }
+
+    private func switchMenu(_ title: String, role: DefaultRole) -> some View {
+        Menu(title) {
             let hardware = model.hardware(for: role)
             if hardware.isEmpty {
-                Text("No \(title.lowercased()) devices")
+                Text("No \(role == .input ? "input" : "output") devices")
             }
-            ForEach(hardware) { device in
-                item(device, role: role)
-            }
+            ForEach(hardware) { device in item(device, role: role) }
             let virtual = model.virtual(for: role)
             if !virtual.isEmpty {
-                Menu("Virtual devices") {
+                Divider()
+                Section("Virtual devices") {
                     ForEach(virtual) { device in item(device, role: role) }
                 }
             }
@@ -101,11 +133,18 @@ struct DeviceMenu: View {
 
 /// Opens Settings and brings it to the front. A menu bar app isn't
 /// active, so without `activate` the window opens behind other apps.
-struct SettingsButton: View {
+struct SettingsButton<Label: View>: View {
     @Environment(\.openSettings) private var openSettings
+    private let label: Label
+    private let isMain: Bool
+
+    init(@ViewBuilder label: () -> Label) {
+        self.label = label()
+        isMain = false
+    }
 
     var body: some View {
-        Button("Settings…") {
+        let button = Button {
             openSettings()
             // The window exists after this run loop turn; then raise it.
             DispatchQueue.main.async {
@@ -114,8 +153,22 @@ struct SettingsButton: View {
                 window?.makeKeyAndOrderFront(nil)
                 window?.orderFrontRegardless()
             }
+        } label: {
+            label
         }
-        .keyboardShortcut(",")
+        if isMain {
+            button.keyboardShortcut(",")
+        } else {
+            button
+        }
+    }
+}
+
+extension SettingsButton where Label == Text {
+    /// The menu's "Settings…" item, with ⌘,.
+    init() {
+        label = Text("Settings…")
+        isMain = true
     }
 }
 

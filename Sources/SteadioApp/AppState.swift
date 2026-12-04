@@ -19,6 +19,11 @@ final class AppState {
     }
     private(set) var settingsError: String?
 
+    /// While set and in the future, Steadio switches nothing.
+    private(set) var pausedUntil: Date?
+    var isPaused: Bool { pausedUntil.map { $0 > .now } ?? false }
+    @ObservationIgnored private var resumeTask: Task<Void, Never>?
+
     @ObservationIgnored private let audio: any AudioSystem
     @ObservationIgnored private let store: SettingsStore?
     @ObservationIgnored private var switcher: AutoSwitcher!
@@ -33,6 +38,32 @@ final class AppState {
         switcher = AutoSwitcher(audio: audio) { [weak self] in
             self?.settings.priorities ?? Priorities()
         }
+        switcher.isPaused = { [weak self] in self?.isPaused ?? false }
+    }
+
+    /// Stop switching for a while, e.g. to let macOS do its thing.
+    func pause(for duration: Duration) {
+        let seconds = Double(duration.components.seconds)
+        pausedUntil = .now.addingTimeInterval(seconds)
+        resumeTask?.cancel()
+        resumeTask = Task { [weak self] in
+            try? await Task.sleep(for: duration)
+            guard !Task.isCancelled else { return }
+            self?.resume()
+        }
+    }
+
+    /// Switch again, and bring devices in line straight away.
+    func resume() {
+        resumeTask?.cancel()
+        resumeTask = nil
+        pausedUntil = nil
+        switcher.applyNow()
+    }
+
+    /// The menu's status line for `role`.
+    func status(_ role: DefaultRole) -> RoleStatus {
+        RoleStatus(role, devices: menu.devices, defaults: menu.defaults, priorities: settings.priorities, paused: isPaused)
     }
 
     /// Start listening. Safe to call more than once.

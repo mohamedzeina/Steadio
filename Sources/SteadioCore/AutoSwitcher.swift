@@ -27,6 +27,8 @@ public final class AutoSwitcher {
 
     private let audio: any AudioSystem
     private let priorities: () -> Priorities
+    /// While true, nothing is switched. Read at apply time.
+    public var isPaused: () -> Bool = { false }
     private let settle: Duration
     private var listening: Task<Void, Never>?
     private var pending: Task<Void, Never>?
@@ -77,6 +79,7 @@ public final class AutoSwitcher {
         // Applying now makes a scheduled apply pointless.
         pending?.cancel()
         pending = nil
+        guard !isPaused() else { return [] }
         guard let devices = try? audio.devices(), let current = try? audio.defaults() else { return [] }
         let plan = PolicyEngine.plan(devices: devices, priorities: priorities())
         let actions = plan.changes(from: current).map { change in
