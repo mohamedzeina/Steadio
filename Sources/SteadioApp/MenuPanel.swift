@@ -139,13 +139,18 @@ struct MenuPanel: View {
         }
 
         if let action = rowAction(for: status.reason, role: role) {
+            // A light link under the text, not a heavy button.
             HStack {
-                Button(action.title, action: action.run)
-                    .controlSize(.small)
-                    .modernButtonStyle()
+                Button(action: action.run) {
+                    Label(action.title, systemImage: action.symbol)
+                        .font(.caption.weight(.medium))
+                }
+                .buttonStyle(.borderless)
+                .foregroundStyle(.tint)
                 Spacer()
             }
-            .padding(.leading, 42)
+            .padding(.leading, 42) // under the text, past the 26 pt tile
+            .padding(.top, -4)
             .padding(.bottom, 4)
         }
 
@@ -198,10 +203,10 @@ struct MenuPanel: View {
     }
 
     /// A button under the card when there's something to undo.
-    private func rowAction(for reason: RoleStatus.Reason, role: DefaultRole) -> (title: String, run: () -> Void)? {
+    private func rowAction(for reason: RoleStatus.Reason, role: DefaultRole) -> (title: String, symbol: String, run: () -> Void)? {
         switch reason {
-        case .manualPick: ("Use My Ranking", { state.useRanking(for: role) })
-        case .backedOff: ("Try Again", { state.retry(role) })
+        case .manualPick: ("Use My Ranking", "arrow.uturn.backward", { state.useRanking(for: role) })
+        case .backedOff: ("Try Again", "arrow.clockwise", { state.retry(role) })
         default: nil
         }
     }

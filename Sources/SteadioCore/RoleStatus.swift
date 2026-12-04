@@ -45,7 +45,7 @@ public struct RoleStatus: Sendable, Equatable {
         case .noRankedDeviceConnected: "None of your ranked devices is connected"
         case let .differsFromRanking(preferred): "Your #1 available is \(preferred)"
         case .paused: "Steadio is paused"
-        case .manualPick: "Your pick · ranking resumes when it disconnects"
+        case .manualPick: "Your pick · until it disconnects"
         case let .backedOff(until):
             "Something keeps switching this · retrying at \(until.formatted(date: .omitted, time: .shortened))"
         case .off: "Automatic switching is off"
