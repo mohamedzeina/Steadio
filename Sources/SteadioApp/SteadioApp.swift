@@ -2,7 +2,7 @@ import AppKit
 import SteadioCore
 import SwiftUI
 
-/// The menu bar app. The icon that follows the current output is S-21.
+/// The menu bar app.
 @main
 struct SteadioApp: App {
     @NSApplicationDelegateAdaptor private var delegate: AppDelegate
@@ -13,9 +13,23 @@ struct SteadioApp: App {
             DeviceMenu(model: model)
                 .onAppear { model.start() }
         } label: {
-            Image(systemName: "hifispeaker")
+            MenuBarIcon(model: model)
                 .task { model.start() }
         }
+    }
+}
+
+/// A picture of the current output: AirPods, headphones, a display…
+struct MenuBarIcon: View {
+    let model: DeviceMenuModel
+
+    var body: some View {
+        let output = model.currentDevice(for: .output)
+        let symbol = symbolNames(forOutput: output).first {
+            NSImage(systemSymbolName: $0, accessibilityDescription: nil) != nil
+        } ?? "speaker.wave.2"
+        Image(systemName: symbol)
+            .accessibilityLabel(output.map { "Steadio, output: \($0.name)" } ?? "Steadio, no output")
     }
 }
 

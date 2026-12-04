@@ -6,7 +6,7 @@ public enum Direction: String, Sendable, CaseIterable, Codable {
 
 /// How a device is connected. Mirrors CoreAudio's transport types, minus
 /// the ones that never show up on a Mac.
-public enum Transport: String, Sendable, Codable {
+public enum Transport: String, Sendable, Codable, CaseIterable {
     case builtIn
     case usb
     case bluetooth

@@ -48,6 +48,11 @@ public final class DeviceMenuModel {
         devices.filter { $0.supports(role.direction) && $0.transport.isVirtual }
     }
 
+    /// The connected device that's currently the default for `role`.
+    public func currentDevice(for role: DefaultRole) -> AudioDevice? {
+        defaults[role].flatMap { uid in devices.first { $0.uid == uid } }
+    }
+
     public func isCurrent(_ device: AudioDevice, for role: DefaultRole) -> Bool {
         defaults[role] == device.uid
     }

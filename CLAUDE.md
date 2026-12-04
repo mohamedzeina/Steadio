@@ -4,9 +4,9 @@ Steadio is a macOS menu bar app that keeps audio devices where the user wants th
 
 ## Where we left off (2026-12-04)
 
-- **Done:** M0 and M1 (S-13 verified with AirPods). CoreAudio device layer and `steadio` CLI, policy engine (S-31), tests (S-15, 33 passing), CI on GitHub Actions (S-03), logo (S-24), and a skeleton menu bar app (S-04), saved priority lists (S-30), the device menu (S-20).
+- **Done:** M0 and M1 (S-13 verified with AirPods). CoreAudio device layer and `steadio` CLI, policy engine (S-31), tests (S-15, 33 passing), CI on GitHub Actions (S-03), logo (S-24), and a skeleton menu bar app (S-04), saved priority lists (S-30), the device menu (S-20), the menu bar icon (S-21).
 - **Waiting on Mohamed:** nothing.
-- **Next for Claude:** rest of M2: S-21 menu bar icon, S-22 launch at login, S-23 settings window.
+- **Next for Claude:** rest of M2: S-22 launch at login, S-23 settings window.
 
 ## Working agreements
 
@@ -23,6 +23,7 @@ Steadio is a macOS menu bar app that keeps audio devices where the user wants th
   - `DeviceMatching.swift`: `findDevice(query, in:, for:)` matches by UID, exact name, then unique part of a name, among devices that can fill the role.
   - `PolicyEngine.swift`: `Priorities` and `PolicyEngine.plan` (devices + priorities → `Plan`, with `changes(from:)`).
   - `DeviceMenuModel.swift`: `@Observable` state for the menu (devices, defaults, `select`), fed by `events()`.
+  - `DeviceSymbol.swift`: `symbolNames(forOutput:)`, the SF Symbols for the menu bar icon.
   - `Settings.swift`: `Settings`, `SettingsStore` (JSON in Application Support) and priority-editing helpers.
   - `CoreAudio/`: the real implementation (`CoreAudioSystem`), typed property wrappers, and the property listeners behind `events()`.
 - `Sources/steadio`: the command-line tool (`main.swift`).

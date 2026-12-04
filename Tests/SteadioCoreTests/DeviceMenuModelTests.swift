@@ -42,6 +42,15 @@ import Testing
         #expect(model.isCurrent(Fixtures.speakers, for: .output))
     }
 
+    @Test func currentDeviceFollowsTheDefault() {
+        let (model, _) = makeModel()
+        model.start()
+        defer { model.stop() }
+        #expect(model.currentDevice(for: .output) == Fixtures.speakers)
+        model.apply(.defaultsChanged(DefaultDevices(output: "gone")))
+        #expect(model.currentDevice(for: .output) == nil)
+    }
+
     @Test func followsEvents() {
         let (model, _) = makeModel()
         model.apply(.devicesChanged([Fixtures.speakers, Fixtures.airPodsOut]))
