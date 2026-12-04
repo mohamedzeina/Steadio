@@ -186,7 +186,9 @@ struct MenuPanel: View {
     }
 }
 
-/// "◖ 98%  ◗ 100%  ▭ 19%", like the Sound menu. Low levels turn red.
+/// "◖ 98%  ◗ 100%  ▭ 19%", like the Sound menu: plain secondary text.
+/// Only an earbud about to run out (10% or less) turns red; the case
+/// never does, since it isn't what you're listening on.
 private struct BatteryLine: View {
     let levels: BatteryLevels
     let deviceName: String
@@ -194,22 +196,22 @@ private struct BatteryLine: View {
     var body: some View {
         HStack(spacing: 10) {
             let pro = deviceName.localizedCaseInsensitiveContains("AirPods Pro")
-            if let left = levels.left { item(pro ? "airpodpro.left" : "airpod.left", left, "Left") }
-            if let right = levels.right { item(pro ? "airpodpro.right" : "airpod.right", right, "Right") }
-            if let main = levels.main { item("headphones", main, "Battery") }
+            if let left = levels.left { item(pro ? "airpodpro.left" : "airpod.left", left, "Left", warns: true) }
+            if let right = levels.right { item(pro ? "airpodpro.right" : "airpod.right", right, "Right", warns: true) }
+            if let main = levels.main { item("headphones", main, "Battery", warns: true) }
             if let chargingCase = levels.chargingCase {
-                item(pro ? "airpodspro.chargingcase.wireless" : "airpods.chargingcase", chargingCase, "Case")
+                item(pro ? "airpodspro.chargingcase.wireless" : "airpods.chargingcase", chargingCase, "Case", warns: false)
             }
         }
         .font(.caption.monospacedDigit())
     }
 
-    private func item(_ symbol: String, _ percent: Int, _ label: String) -> some View {
+    private func item(_ symbol: String, _ percent: Int, _ label: String, warns: Bool) -> some View {
         HStack(spacing: 3) {
             Image(systemName: symbol)
             Text("\(percent)%")
         }
-        .foregroundStyle(percent <= 20 ? .red : .secondary)
+        .foregroundStyle(warns && percent <= 10 ? AnyShapeStyle(.red) : AnyShapeStyle(.secondary))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(label) \(percent) percent")
     }
