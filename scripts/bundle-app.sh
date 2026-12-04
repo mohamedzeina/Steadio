@@ -19,6 +19,11 @@ app=build/Steadio.app
 rm -rf "$app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 cp "$bin/SteadioApp" "$app/Contents/MacOS/Steadio"
+# SwiftPM records the deployment target (14.0) as the SDK version too.
+# macOS gives apps built against an SDK older than 26 the old,
+# pre-Liquid Glass look, so stamp in the SDK we really built with.
+sdk="$(xcrun --show-sdk-version)"
+vtool -set-build-version macos 14.0 "$sdk" -replace -output "$app/Contents/MacOS/Steadio" "$app/Contents/MacOS/Steadio"
 cp Design/Steadio.icns "$app/Contents/Resources/Steadio.icns"
 # The layered icon (macOS 26 and later draw it with Liquid Glass). actool
 # also writes a Steadio.icns, replacing the flat one copied above. It

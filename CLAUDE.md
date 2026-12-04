@@ -37,6 +37,7 @@ Steadio is a macOS menu bar app that keeps audio devices where the user wants th
 - On macOS 26 a Bluetooth headset is **two devices**, `<address>:output` and `<address>:input`, sharing one name. Mic pinning only has to manage the `:input` one.
 - An iPhone appears as an input device through Continuity (transport `continuityCamera`).
 - CoreAudio fires several listener callbacks per change; `events()` deduplicates by comparing with the last value.
+- SwiftPM writes the deployment target (14.0) as the binary's SDK version, and macOS gives apps "built" against an SDK older than 26 the old pre-Liquid Glass look. `bundle-app.sh` stamps the real SDK in with `vtool -set-build-version`. Check with `vtool -show-build`.
 - Icon Composer files: colours are written `extended-srgb:r,g,b,a` (see Xcode's template `icon.json`). `ictool` (inside Icon Composer.app) renders any appearance from the command line; `actool` compiles `.icon` into `Assets.car` but exits 0 on errors and needs absolute paths.
 - Mohamed's icon style is Dark (`AppleIconAppearanceTheme = RegularDark`), so `NSWorkspace` icons on this Mac render the dark variant: black background. Use `ictool --rendition Default` to see the default look.
 - When AirPods connect, macOS moves output, input **and alerts** to them in the same second (seen with `steadio watch`, S-13), and moves all three back on disconnect. That's the core problem Steadio solves.
