@@ -21,7 +21,9 @@ struct SettingsView: View {
                 .tabItem { Label("About", systemImage: "info.circle") }
                 .tag(SettingsTab.about)
         }
-        .frame(minWidth: 560, idealWidth: 560, minHeight: 540, idealHeight: 540)
+        // Fixed width, like System Settings: zoom and resize only add height.
+        .frame(width: 560)
+        .frame(minHeight: 540, idealHeight: 540)
         // A menu-bar-only app is never the active app, so its windows stay
         // inactive: grey traffic lights, dimmed title. While Settings is open
         // Steadio acts like a normal app (Dock, ⌘-Tab), then steps back.
