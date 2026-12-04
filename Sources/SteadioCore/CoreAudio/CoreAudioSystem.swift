@@ -9,8 +9,7 @@ public final class CoreAudioSystem: Sendable {
     /// A device that disappears while it's being read (unplugged mid-call)
     /// is skipped rather than failing the whole list.
     public func devices() throws -> [AudioDevice] {
-        try readObjectIDs(systemObject, kAudioHardwarePropertyDevices, operation: "list audio devices")
-            .compactMap { try? device(id: $0) }
+        try deviceIDs().compactMap { try? device(id: $0) }
     }
 
     /// The current default output, input and alert-sound devices.
@@ -29,6 +28,30 @@ public final class CoreAudioSystem: Sendable {
         )
         guard id != kAudioObjectUnknown else { return nil }
         return try readString(id, kAudioDevicePropertyDeviceUID, operation: "read the default device's UID")
+    }
+
+    /// Make the device with `uid` the default for `role`.
+    public func setDefault(_ role: DefaultRole, to uid: String) throws {
+        guard let (id, device) = try deviceIDs().lazy
+            .compactMap({ id in (try? self.device(id: id)).map { (id, $0) } })
+            .first(where: { $0.1.uid == uid })
+        else {
+            throw AudioSystemError.deviceNotFound(uid)
+        }
+        guard device.supports(role.direction) else {
+            throw AudioSystemError.unsupported(device: device.name, role: role)
+        }
+
+        var address = propertyAddress(role.selector)
+        var value = id
+        try check(
+            AudioObjectSetPropertyData(systemObject, &address, 0, nil, UInt32(MemoryLayout<AudioObjectID>.size), &value),
+            "set the default \(role.rawValue) device"
+        )
+    }
+
+    private func deviceIDs() throws -> [AudioObjectID] {
+        try readObjectIDs(systemObject, kAudioHardwarePropertyDevices, operation: "list audio devices")
     }
 
     func device(id: AudioObjectID) throws -> AudioDevice {

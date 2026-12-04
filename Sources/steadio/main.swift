@@ -7,6 +7,9 @@ let usage = """
     Usage:
       steadio list [--json]    Show connected audio devices; * marks the defaults
       steadio defaults         Show the current output, input and alert devices
+      steadio set <role> <device>
+                               Make a device the default. <role> is output, input
+                               or alerts; <device> is a name, part of one, or a UID
       steadio help             Show this help
     """
 
@@ -20,6 +23,8 @@ do {
         try list(json: arguments.contains("--json"))
     case "defaults":
         try showDefaults()
+    case "set":
+        try set(arguments)
     case "help", "-h", "--help":
         print(usage)
     default:
@@ -62,6 +67,30 @@ func showDefaults() throws {
         let uid = current[role]
         let name = uid.flatMap { uid in devices.first { $0.uid == uid }?.name } ?? uid ?? "(none)"
         print("\(label) \(name)")
+    }
+}
+
+func set(_ arguments: [String]) throws {
+    guard arguments.count >= 2, let role = DefaultRole(label: arguments[0]) else {
+        fail("usage: steadio set <output|input|alerts> <device>")
+    }
+    let query = arguments.dropFirst().joined(separator: " ")
+    switch findDevice(query, in: try audio.devices(), for: role) {
+    case let .success(device):
+        if try audio.defaults()[role] == device.uid {
+            print("\(device.name) is already the \(role.label) device")
+            return
+        }
+        try audio.setDefault(role, to: device.uid)
+        print("\(role.label): \(device.name)")
+    case let .failure(error):
+        // "set output <a mic>": point to the role the device can fill.
+        if case .noMatch = error,
+           let other = DefaultRole.allCases.first(where: { $0.direction != role.direction }),
+           case let .success(device) = findDevice(query, in: try audio.devices(), for: other) {
+            fail("\(device.name) is an \(other.direction.rawValue) device. Did you mean: steadio set \(other.label) \"\(device.name)\"")
+        }
+        fail("\(error)")
     }
 }
 
@@ -117,6 +146,11 @@ extension Transport {
 }
 
 extension DefaultRole {
+    init?(label: String) {
+        guard let role = Self.allCases.first(where: { $0.label == label.lowercased() }) else { return nil }
+        self = role
+    }
+
     var label: String {
         switch self {
         case .output: "output"
