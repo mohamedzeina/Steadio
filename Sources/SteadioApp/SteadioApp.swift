@@ -7,11 +7,15 @@ import SwiftUI
 struct SteadioApp: App {
     @NSApplicationDelegateAdaptor private var delegate: AppDelegate
     @State private var model = DeviceMenuModel(audio: CoreAudioSystem())
+    @State private var loginItem = LoginItem()
 
     var body: some Scene {
         MenuBarExtra {
-            DeviceMenu(model: model)
-                .onAppear { model.start() }
+            DeviceMenu(model: model, loginItem: loginItem)
+                .onAppear {
+                    model.start()
+                    loginItem.refresh()
+                }
         } label: {
             MenuBarIcon(model: model)
                 .task { model.start() }
@@ -36,6 +40,7 @@ struct MenuBarIcon: View {
 /// Outputs and inputs, the current one checked; click to switch.
 struct DeviceMenu: View {
     let model: DeviceMenuModel
+    let loginItem: LoginItem
 
     var body: some View {
         if let error = model.lastError {
@@ -45,6 +50,17 @@ struct DeviceMenu: View {
         section("Output", role: .output)
         Divider()
         section("Input", role: .input)
+        Divider()
+        Toggle("Open at Login", isOn: Binding(
+            get: { loginItem.isEnabled || loginItem.needsApproval },
+            set: { loginItem.set(enabled: $0) }
+        ))
+        if loginItem.needsApproval {
+            Button("Allow in System Settings…") { loginItem.openSystemSettings() }
+        }
+        if let error = loginItem.lastError {
+            Text(error)
+        }
         Divider()
         Text("Steadio \(Steadio.version)")
         Button("Quit Steadio") { NSApp.terminate(nil) }

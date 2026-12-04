@@ -72,7 +72,8 @@ Done when Steadio can replace the Sound menu for everyday switching.
 
 - [x] **S-20 Device menu.** Outputs and inputs listed with the current one checked; click to switch. Virtual devices go in a submenu. Backed by `DeviceMenuModel` in SteadioCore, tested with the fake.
 - [x] **S-21 Menu bar icon** that reflects the current output (speaker, headphones, AirPods, display). `symbolNames(forOutput:)` picks SF Symbols by name, then transport, with fallbacks for older macOS.
-- [ ] **S-22 Launch at login** with `SMAppService`.
+- [~] **S-22 Launch at login** with `SMAppService`.
+  - *Status:* "Open at Login" toggle in the menu (`LoginItem.swift`), showing the real status and a link to System Settings when macOS wants approval. Needs a manual check: turn it on from `build/Steadio.app`, see Steadio under System Settings → General → Login Items, turn it off again.
 - [ ] **S-23 Settings window** skeleton (General, Devices, Rules, About).
 - [x] **S-24 Logo and app icon.** A hi-fi knob set to a chosen position, its amber arc lit up to there: you choose where audio goes and it stays set. `Design/make-logo.py` writes the flat `icon.svg` (for `Steadio.icns`, macOS 14 and 15, and the README), the layered Icon Composer `Steadio.icon` (Liquid Glass on macOS 26 and later) and `glyph.svg`. `render-icons.sh` renders the PNGs, the `.icns` and `preview.png` (all six macOS 27 appearances, via Xcode's `ictool`); `scripts/bundle-app.sh` compiles `Steadio.icon` into `Assets.car`.
 
