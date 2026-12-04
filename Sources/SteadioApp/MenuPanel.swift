@@ -187,7 +187,7 @@ struct MenuPanel: View {
 
     private func detailColor(_ reason: RoleStatus.Reason) -> Color {
         switch reason {
-        case .differsFromRanking, .noRankedDeviceConnected, .backedOff: .orange
+        case .differsFromRanking, .noRankedDeviceConnected, .backedOff, .fallback: .orange
         default: .secondary
         }
     }

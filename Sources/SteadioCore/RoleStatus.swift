@@ -23,6 +23,9 @@ public struct RoleStatus: Sendable, Equatable {
         case backedOff(until: Date)
         /// Automatic switching is turned off in Settings.
         case off
+        /// The device in use is a stand-in: your ranked devices, and the
+        /// one in use before, can't be used right now (lid closed, S-43).
+        case fallback
     }
 
     /// Name of the device in use, nil if there's none.
@@ -41,6 +44,7 @@ public struct RoleStatus: Sendable, Equatable {
         case let .backedOff(until):
             "Something keeps switching this · retrying at \(until.formatted(date: .omitted, time: .shortened))"
         case .off: "Automatic switching is off"
+        case .fallback: "Stand-in · your ranked devices can't be used"
         }
     }
 
@@ -57,7 +61,8 @@ public struct RoleStatus: Sendable, Equatable {
         paused: Bool,
         enabled: Bool = true,
         manualPick: String? = nil,
-        backedOffUntil: Date? = nil
+        backedOffUntil: Date? = nil,
+        unavailable: Set<String> = []
     ) {
         let current = defaults[role]
         deviceName = current.map { uid in devices.first { $0.uid == uid }?.name ?? uid }
@@ -77,11 +82,16 @@ public struct RoleStatus: Sendable, Equatable {
             reason = .manualPick
             return
         }
-        switch PolicyEngine.choose(role, devices: devices, ranked: priorities[role]) {
+        let usable = devices.filter { !unavailable.contains($0.uid) }
+        switch PolicyEngine.choose(role, devices: usable, ranked: priorities[role]) {
         case .noPriorities:
             reason = .macOSChoice
-        case .noRankedDeviceConnected:
-            reason = .noRankedDeviceConnected
+        case .noRankedDeviceConnected, .fallback:
+            // With the lid closed the built-in mic is still connected,
+            // just not usable; say so rather than "not connected".
+            let rankedButUnavailable = priorities[role].contains(where: unavailable.contains)
+            reason = rankedButUnavailable && current.map { !unavailable.contains($0) } == true
+                ? .fallback : .noRankedDeviceConnected
         case let .use(uid, rank):
             if uid == current {
                 reason = .ranked(rank: rank, of: priorities[role].count)

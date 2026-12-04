@@ -4,9 +4,9 @@ Steadio is a macOS menu bar app that keeps audio devices where the user wants th
 
 ## Where we left off (2026-12-04)
 
-- **Done:** M0 and M1 (S-13 verified with AirPods). CoreAudio device layer and `steadio` CLI, policy engine (S-31), tests (S-15; 53 passing overall), CI on GitHub Actions (S-03), logo (S-24), and a skeleton menu bar app (S-04), saved priority lists (S-30), the device menu (S-20), the menu bar icon (S-21), the settings window (S-23), Open at Login (S-22, needs a manual check), automatic switching (S-32), manual picks respected (S-34), flip-flop guard (S-41), ranking in Settings → Devices (S-33, needs a manual check).
-- **Waiting on Mohamed:** S-22 check: from `build/Steadio.app`, turn on Open at Login in Settings → General, confirm Steadio appears in System Settings → General → Login Items, turn it off. S-33 check: connect AirPods, rank outputs AirPods then speakers and inputs MacBook mic only, then disconnect and reconnect the AirPods: output should follow the AirPods and the mic should stay on the MacBook.
-- **Next for Claude:** S-43 fallback (lid closed), S-42, then S-35 ignore list.
+- **Done:** M0 and M1 (S-13 verified with AirPods). CoreAudio device layer and `steadio` CLI, policy engine (S-31), tests (S-15; 53 passing overall), CI on GitHub Actions (S-03), logo (S-24), and a skeleton menu bar app (S-04), saved priority lists (S-30), the device menu (S-20), the menu bar icon (S-21), the settings window (S-23), Open at Login (S-22, needs a manual check), automatic switching (S-32), manual picks respected (S-34), flip-flop guard (S-41), ranking in Settings → Devices (S-33, needs a manual check), lid-closed fallback (S-43, needs a manual check).
+- **Waiting on Mohamed:** S-22 check: from `build/Steadio.app`, turn on Open at Login in Settings → General, confirm Steadio appears in System Settings → General → Login Items, turn it off. S-33 check: connect AirPods, rank outputs AirPods then speakers and inputs MacBook mic only, then disconnect and reconnect the AirPods: output should follow the AirPods and the mic should stay on the MacBook. S-43 check: with AirPods connected and an external display, close the lid: the input should move to the AirPods mic and the menu should say "Stand-in"; open it and the input should return to the MacBook mic.
+- **Next for Claude:** S-42, then S-35 ignore list.
 
 ## Working agreements
 
@@ -24,6 +24,7 @@ Steadio is a macOS menu bar app that keeps audio devices where the user wants th
   - `PolicyEngine.swift`: `Priorities` and `PolicyEngine.plan` (devices + priorities → `Plan`, with `changes(from:)`).
   - `DeviceMenuModel.swift`: `@Observable` state for the menu (devices, defaults, `select`), fed by `events()`.
   - `AutoSwitcher.swift`: applies the policy after device changes, wake and launch, debounced to land after macOS's own switch.
+  - `Hardware/Lid.swift`: `Lid.isClosed` (IOKit `AppleClamshellState`) and `LidMonitor` (clamshell change notifications). With the lid closed the built-in mic is unavailable (S-43); `PolicyEngine.plan(…, unavailable:, current:)` skips it and falls back if it's still in use.
   - `BluetoothBattery.swift`: battery levels from `system_profiler`, matched to audio devices by Bluetooth address (UID `50-F3-…:output` ↔ address `50:F3:…`).
   - `RoleStatus.swift`: the menu's "what and why" line per role.
   - `DeviceSymbol.swift`: `symbolNames(forOutput:)`, the SF Symbols for the menu bar icon.
@@ -44,4 +45,5 @@ Steadio is a macOS menu bar app that keeps audio devices where the user wants th
 - AirPods battery: `system_profiler SPBluetoothDataType -json` gives `device_batteryLevelLeft/Right/Case` (and `Main` for other headphones) under `device_connected`. Values are localized: "%98" on this Mac, "98%" elsewhere.
 - Icon Composer files: colours are written `extended-srgb:r,g,b,a` (see Xcode's template `icon.json`). `ictool` (inside Icon Composer.app) renders any appearance from the command line; `actool` compiles `.icon` into `Assets.car` but exits 0 on errors and needs absolute paths.
 - Mohamed's icon style is Dark (`AppleIconAppearanceTheme = RegularDark`), so `NSWorkspace` icons on this Mac render the dark variant: black background. Use `ictool --rendition Default` to see the default look.
+- A menu-bar-only (`.accessory`) app's Settings window stays inactive (grey traffic lights). `SettingsView` switches to `.regular` while it's open and back on close.
 - When AirPods connect, macOS moves output, input **and alerts** to them in the same second (seen with `steadio watch`, S-13), and moves all three back on disconnect. That's the core problem Steadio solves.

@@ -6,7 +6,7 @@ Status: `[ ]` to do · `[~]` in progress · `[x]` done
 
 ## Now / next / later
 
-- **Now:** M0 and M1 are done. Tests (S-15), CI (S-03), the app target (S-04), the policy engine (S-31) and the logo (S-24) are done. Priority lists (S-30) are saved. The device menu (S-20) works. The menu bar icon follows the output (S-21). Open at Login (S-22) awaits a manual check; the settings window (S-23) is in. Priorities apply automatically (S-32) and can be ranked in Settings (S-33, awaiting a manual check). Manual picks are respected (S-34). The flip-flop guard is in (S-41). Next: S-43 fallback, S-42, then S-35.
+- **Now:** M0 and M1 are done. Tests (S-15), CI (S-03), the app target (S-04), the policy engine (S-31) and the logo (S-24) are done. Priority lists (S-30) are saved. The device menu (S-20) works. The menu bar icon follows the output (S-21). Open at Login (S-22) awaits a manual check; the settings window (S-23) is in. Priorities apply automatically (S-32) and can be ranked in Settings (S-33, awaiting a manual check). Manual picks are respected (S-34). The flip-flop guard is in (S-41), and the lid-closed fallback (S-43, awaiting a manual check). Next: S-42, then S-35.
 - **Next:** M2 menu bar MVP, then M3 priorities.
 - **Later:** M4 mic pinning, M5 rules, M6 polish, M7 release.
 
@@ -102,7 +102,7 @@ The feature most people want: keep a good mic when AirPods connect.
 - [x] **S-41 Flip-flop guard.** Stop reverting after N times in a minute, back off, and say so in the menu instead of fighting forever. Tested with the fake audio system.
   - `AutoSwitcher.Guard`: after 3 corrections of one role within 60 s, that role is left alone for 5 minutes, then retried. The panel says "Something keeps switching this · retrying at …" with Try Again. Tested with an injected clock.
 - [ ] **S-42 Explain the benefit** in the UI: keeping the AirPods mic off keeps AirPods in high-quality playback mode, since using their mic drops playback to low-quality call audio.
-- [ ] **S-43 Fallback.** Allow the headset mic when no other mic is available (e.g. the laptop lid is closed).
+- [x] **S-43 Fallback.** Allow the headset mic when no other mic is available (e.g. the laptop lid is closed). With the lid closed the built-in mic counts as unavailable: Steadio uses the next ranked mic, or, if the dead mic is still in use, a stand-in (a connected mic before the iPhone before virtual devices). Needs a manual check with the lid closed.
 
 ## M5 Rules
 

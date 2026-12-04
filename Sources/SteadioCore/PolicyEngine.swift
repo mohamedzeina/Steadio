@@ -42,9 +42,16 @@ public enum Choice: Sendable, Equatable {
     /// Devices are ranked, but none of them is connected and able to fill
     /// the role. Steadio leaves macOS's choice alone rather than guess.
     case noRankedDeviceConnected
+    /// None of the ranked devices can be used, and the device in use
+    /// can't either (the built-in mic with the lid closed): use this one
+    /// instead, so there's still a working device (S-43).
+    case fallback(uid: String)
 
     public var uid: String? {
-        if case let .use(uid, _) = self { uid } else { nil }
+        switch self {
+        case let .use(uid, _), let .fallback(uid): uid
+        case .noPriorities, .noRankedDeviceConnected: nil
+        }
     }
 }
 
@@ -78,12 +85,44 @@ public struct Plan: Sendable, Equatable {
 /// values. The caller reads the devices, asks for a plan and applies the
 /// changes.
 public enum PolicyEngine {
-    public static func plan(devices: [AudioDevice], priorities: Priorities) -> Plan {
-        Plan(
-            output: choose(.output, devices: devices, ranked: priorities.output),
-            input: choose(.input, devices: devices, ranked: priorities.input),
-            systemOutput: choose(.systemOutput, devices: devices, ranked: priorities.systemOutput)
-        )
+    /// - Parameters:
+    ///   - unavailable: UIDs of devices that are connected but can't be
+    ///     used right now, like the built-in mic with the lid closed
+    ///     (S-43). They're skipped as if disconnected.
+    ///   - current: the defaults now. When one of them is unavailable and
+    ///     nothing ranked can take over, the plan falls back to another
+    ///     connected device rather than leave a dead one in use.
+    public static func plan(
+        devices: [AudioDevice],
+        priorities: Priorities,
+        unavailable: Set<String> = [],
+        current: DefaultDevices = DefaultDevices()
+    ) -> Plan {
+        let usable = devices.filter { !unavailable.contains($0.uid) }
+        func decide(_ role: DefaultRole) -> Choice {
+            let choice = choose(role, devices: usable, ranked: priorities[role])
+            guard choice.uid == nil, let now = current[role], unavailable.contains(now),
+                  let other = fallback(role, devices: usable) else { return choice }
+            return .fallback(uid: other)
+        }
+        return Plan(output: decide(.output), input: decide(.input), systemOutput: decide(.systemOutput))
+    }
+
+    /// A device to use when nothing ranked will do: a device plugged in or
+    /// paired with the Mac first, then an iPhone through Continuity, then
+    /// virtual devices; within each, in the order CoreAudio lists them.
+    static func fallback(_ role: DefaultRole, devices: [AudioDevice]) -> String? {
+        func preference(_ device: AudioDevice) -> Int {
+            switch device.transport {
+            case .virtual, .aggregate: 2
+            case .continuityCamera: 1
+            default: 0
+            }
+        }
+        let candidates = devices.filter { $0.supports(role.direction) }
+        return candidates.enumerated()
+            .min { (preference($0.element), $0.offset) < (preference($1.element), $1.offset) }?
+            .element.uid
     }
 
     /// The highest-ranked connected device that can fill `role`. A UID

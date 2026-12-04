@@ -53,6 +53,9 @@ public final class AutoSwitcher {
     @ObservationIgnored public var onApply: (([Action]) -> Void)?
     /// While true, nothing is switched. Read at apply time.
     @ObservationIgnored public var isPaused: () -> Bool = { false }
+    /// Connected devices that can't be used right now (the built-in mic
+    /// with the lid closed). Read at apply time.
+    @ObservationIgnored public var unavailable: () -> Set<String> = { [] }
 
     @ObservationIgnored private let audio: any AudioSystem
     @ObservationIgnored private let priorities: () -> Priorities
@@ -152,7 +155,8 @@ public final class AutoSwitcher {
         guard !isPaused() else { return [] }
         guard let devices = try? audio.devices(), let current = try? audio.defaults() else { return [] }
         known = current
-        let plan = PolicyEngine.plan(devices: devices, priorities: priorities())
+        let plan = PolicyEngine.plan(devices: devices, priorities: priorities(),
+                                     unavailable: unavailable(), current: current)
         // Back-offs that have run out are forgotten.
         backedOff = backedOff.filter { $0.value > now() }
         let actions = plan.changes(from: current)
@@ -160,7 +164,11 @@ public final class AutoSwitcher {
             .filter { allowCorrection(of: $0.role) }
             .map { change in
                 let rank: Int
-                if case let .use(_, r) = plan[change.role] { rank = r } else { rank = 0 }
+                // A fallback is ranked below everything you ranked.
+                switch plan[change.role] {
+                case let .use(_, r): rank = r
+                default: rank = priorities()[change.role].count
+                }
                 expected[change.role] = change.uid
                 let succeeded = (try? audio.setDefault(change.role, to: change.uid)) != nil
                 if !succeeded { expected[change.role] = nil }

@@ -35,6 +35,13 @@ final class AppState {
     var isPaused: Bool { pausedUntil.map { $0 > .now } ?? false }
     @ObservationIgnored private var resumeTask: Task<Void, Never>?
 
+    /// Whether the MacBook's lid is closed, which cuts off its mic (S-43).
+    private(set) var lidClosed = Lid.isClosed
+    @ObservationIgnored private var lidMonitor: LidMonitor?
+    /// Devices that are connected but can't be used: the built-in mic
+    /// while the lid is closed.
+    var unavailable: Set<String> { lidClosed ? Lid.unavailableWhenClosed(menu.devices) : [] }
+
     @ObservationIgnored private let audio: any AudioSystem
     @ObservationIgnored private let store: SettingsStore?
     @ObservationIgnored private var switcher: AutoSwitcher!
@@ -53,6 +60,7 @@ final class AppState {
             guard let self else { return true }
             return isPaused || !settings.autoSwitch
         }
+        switcher.unavailable = { [weak self] in self?.unavailable ?? [] }
     }
 
     /// Stop switching for a while, e.g. to let macOS do its thing.
@@ -79,7 +87,8 @@ final class AppState {
     func status(_ role: DefaultRole) -> RoleStatus {
         RoleStatus(role, devices: menu.devices, defaults: menu.defaults, priorities: settings.priorities,
                    paused: isPaused, enabled: settings.autoSwitch, manualPick: manualPicks[role],
-                   backedOffUntil: switcher.isBackedOff(role) ? switcher.backedOff[role] : nil)
+                   backedOffUntil: switcher.isBackedOff(role) ? switcher.backedOff[role] : nil,
+                   unavailable: unavailable)
     }
 
     /// Start listening. Safe to call more than once.
@@ -96,6 +105,15 @@ final class AppState {
             forName: NSWorkspace.didWakeNotification, object: nil, queue: .main
         ) { [weak self] _ in
             MainActor.assumeIsolated { self?.switcher.scheduleApply() }
+        }
+        // Closing the lid cuts off the built-in mic; opening it brings it
+        // back. Either way the ranking may now point somewhere else.
+        lidMonitor = LidMonitor { [weak self] closed in
+            MainActor.assumeIsolated {
+                guard let self, closed != self.lidClosed else { return }
+                self.lidClosed = closed
+                self.switcher.scheduleApply()
+            }
         }
     }
 
