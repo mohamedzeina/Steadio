@@ -139,19 +139,17 @@ struct MenuPanel: View {
         }
 
         if let action = rowAction(for: status.reason, role: role) {
-            // A light link under the text, not a heavy button.
+            // A tinted pill under the text, like Control Center's.
             HStack {
                 Button(action: action.run) {
                     Label(action.title, systemImage: action.symbol)
-                        .font(.caption.weight(.medium))
                 }
-                .buttonStyle(.borderless)
-                .foregroundStyle(.tint)
+                .buttonStyle(PillButtonStyle())
                 Spacer()
             }
             .padding(.leading, 42) // under the text, past the 26 pt tile
-            .padding(.top, -4)
-            .padding(.bottom, 4)
+            .padding(.top, -2)
+            .padding(.bottom, 6)
         }
 
         if isExpanded {
@@ -343,6 +341,23 @@ private struct PauseRow: View {
         .toggleStyle(.switch)
         .controlSize(.small)
         .padding(.horizontal, 6)
+    }
+}
+
+/// A small accent-tinted capsule for an action on a card.
+private struct PillButtonStyle: ButtonStyle {
+    @State private var hovering = false
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.caption.weight(.semibold))
+            .foregroundStyle(.tint)
+            .padding(.horizontal, 9)
+            .padding(.vertical, 4)
+            .background(.tint.opacity(configuration.isPressed ? 0.28 : hovering ? 0.2 : 0.14), in: Capsule())
+            .contentShape(Capsule())
+            .onHover { hovering = $0 }
+            .animation(.easeOut(duration: 0.12), value: hovering)
     }
 }
 
