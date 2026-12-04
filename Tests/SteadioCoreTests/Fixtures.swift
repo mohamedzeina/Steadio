@@ -1,0 +1,15 @@
+@testable import SteadioCore
+
+/// Devices shaped like the ones on a real Mac, including a Bluetooth
+/// headset split into its `:output` and `:input` halves (as on macOS 26).
+enum Fixtures {
+    static let speakers = AudioDevice(uid: "BuiltInSpeakerDevice", name: "MacBook Pro Speakers", transport: .builtIn, inputChannels: 0, outputChannels: 2)
+    static let mic = AudioDevice(uid: "BuiltInMicrophoneDevice", name: "MacBook Pro Microphone", transport: .builtIn, inputChannels: 1, outputChannels: 0)
+    static let airPodsOut = AudioDevice(uid: "AA-BB:output", name: "AirPods Pro", transport: .bluetooth, inputChannels: 0, outputChannels: 2)
+    static let airPodsIn = AudioDevice(uid: "AA-BB:input", name: "AirPods Pro", transport: .bluetooth, inputChannels: 1, outputChannels: 0)
+    static let usbMic = AudioDevice(uid: "usb-mic", name: "Yeti", transport: .usb, inputChannels: 2, outputChannels: 0)
+    static let monitorLeft = AudioDevice(uid: "hdmi-1", name: "LG Monitor", transport: .hdmi, inputChannels: 0, outputChannels: 2)
+    static let monitorRight = AudioDevice(uid: "hdmi-2", name: "LG Monitor", transport: .displayPort, inputChannels: 0, outputChannels: 2)
+
+    static let all = [speakers, mic, airPodsOut, airPodsIn, usbMic]
+}

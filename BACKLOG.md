@@ -63,7 +63,7 @@ Done when `steadio watch` shows devices connecting and disconnecting live, and `
 - [~] **S-13 Watch for changes.** Device list changes and default-device changes as an `AsyncStream`, built on CoreAudio property listeners. Accept: `steadio watch` prints connect/disconnect and default changes within a second.
   - *Status:* default changes verified live. Connect/disconnect still needs a manual check with a real device (put AirPods in their case and take them out while `steadio watch` runs).
 - [x] **S-14 `AudioSystem` protocol and fake.** Everything above sits behind a protocol, with a fake implementation for tests.
-- [ ] **S-15 Tests** for the device mapping and the fake (after S-01).
+- [x] **S-15 Tests** for device matching and the fake audio system.
 
 ## M2 Menu bar MVP
 
