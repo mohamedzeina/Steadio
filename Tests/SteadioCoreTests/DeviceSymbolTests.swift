@@ -43,4 +43,22 @@ import Testing
             #expect(safe.contains(symbolNames(forOutput: device).last ?? ""), "\(String(describing: device))")
         }
     }
+
+    @Test(arguments: [
+        ("MacBook Pro Microphone", Transport.builtIn, "laptopcomputer"),
+        ("Mohamed Zeina - AirPods Pro", .bluetooth, "airpodspro"),
+        ("Mohamed's iPhone Microphone", .continuityCamera, "iphone"),
+        ("Yeti", .usb, "mic.fill"),
+        ("Studio Display Microphone", .thunderbolt, "display"),
+        ("Jabra Evolve", .bluetooth, "headphones"),
+        ("ZoomAudioDevice", .virtual, "waveform"),
+    ])
+    func picksAnInputSymbol(name: String, transport: Transport, expected: String) {
+        let device = AudioDevice(uid: name, name: name, transport: transport, inputChannels: 1, outputChannels: 0)
+        #expect(symbolNames(forInput: device).first == expected)
+    }
+
+    @Test func noInputShowsMutedMic() {
+        #expect(symbolNames(forInput: nil) == ["mic.slash"])
+    }
 }

@@ -23,9 +23,11 @@ public func symbolNames(forOutput device: AudioDevice?) -> [String] {
     case .builtIn:
         // The Mac's own speakers, or headphones in the jack.
         return [has("headphone") ? "headphones" : "laptopcomputer", "speaker.wave.2"]
-    // The `where` applies to .thunderbolt only: HDMI and DisplayPort audio
-    // is always a display, Thunderbolt only when it says so (Studio Display).
-    case .hdmi, .displayPort, .thunderbolt where has("display") || has("monitor"):
+    // HDMI and DisplayPort audio is always a display; Thunderbolt only
+    // when it says so (Studio Display), otherwise it's an interface.
+    case .hdmi, .displayPort:
+        return ["display", "speaker.wave.2"]
+    case .thunderbolt where has("display") || has("monitor"):
         return ["display", "speaker.wave.2"]
     case .airPlay:
         return ["airplayaudio", "speaker.wave.2"]
@@ -37,5 +39,35 @@ public func symbolNames(forOutput device: AudioDevice?) -> [String] {
         return ["waveform", "speaker.wave.2"]
     case .continuityCamera, .unknown:
         return ["speaker.wave.2"]
+    }
+}
+
+/// SF Symbol names that picture an input device, most specific first.
+///
+/// A mic that's part of something recognisable is pictured as that thing:
+/// the Mac's own mic as the Mac, AirPods as AirPods, an iPhone as an
+/// iPhone. Only standalone mics get a microphone.
+public func symbolNames(forInput device: AudioDevice?) -> [String] {
+    guard let device else { return ["mic.slash"] }
+    let name = device.name.lowercased()
+    if name.contains("airpods") || name.contains("beats")
+        || name.contains("headphone") || name.contains("headset") || name.contains("buds") {
+        // The same picture as the headset's output half.
+        return symbolNames(forOutput: device)
+    }
+    switch device.transport {
+    case .builtIn:
+        return ["laptopcomputer", "mic.fill"]
+    case .continuityCamera:
+        return ["iphone", "mic.fill"]
+    case .bluetooth, .bluetoothLE:
+        return ["headphones"]
+    case .hdmi, .displayPort, .thunderbolt:
+        // Studio Display and similar have a mic in the display.
+        return name.contains("display") || name.contains("camera") ? ["display", "mic.fill"] : ["mic.fill"]
+    case .virtual, .aggregate:
+        return ["waveform", "mic.fill"]
+    default:
+        return ["mic.fill"]
     }
 }

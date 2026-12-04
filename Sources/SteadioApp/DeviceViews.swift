@@ -10,13 +10,16 @@ struct DeviceTile: View {
     /// Circles in the menu bar panel (like the Sound menu), rounded
     /// squares in Settings (like System Settings).
     var circle = false
+    /// Overrides the transport colour: the panel uses blue for the device
+    /// in use and grey for the rest, like the Sound menu.
+    var color: Color?
 
     var body: some View {
         Image(systemName: symbol(for: device, role: role))
             .font(.system(size: size / 2, weight: .medium))
             .foregroundStyle(.white)
             .frame(width: size, height: size)
-            .background(tint.gradient, in: circle
+            .background((color ?? tint).gradient, in: circle
                 ? AnyShape(Circle())
                 : AnyShape(RoundedRectangle(cornerRadius: size / 4, style: .continuous)))
     }
@@ -79,11 +82,11 @@ extension View {
     }
 }
 
-/// The symbol for a device row: the output's picture, or a mic.
+/// The symbol for a device: the first of its pictures this macOS has.
 func symbol(for device: AudioDevice?, role: DefaultRole) -> String {
-    guard role == .output else { return device?.transport == .continuityCamera ? "iphone" : "mic.fill" }
-    return symbolNames(forOutput: device).first {
+    let names = role == .input ? symbolNames(forInput: device) : symbolNames(forOutput: device)
+    return names.first {
         NSImage(systemSymbolName: $0, accessibilityDescription: nil) != nil
-    } ?? "speaker.wave.2"
+    } ?? (role == .input ? "mic.fill" : "speaker.wave.2")
 }
 

@@ -85,7 +85,7 @@ struct MenuPanel: View {
             Button { show(.devices, role: role) } label: {
                 HStack(spacing: 10) {
                     if let device {
-                        DeviceTile(device: device, role: role, size: 26, circle: true)
+                        DeviceTile(device: device, role: role, size: 26, circle: true, color: .accentColor)
                     } else {
                         Image(systemName: role == .input ? "mic.slash" : "speaker.slash")
                             .font(.system(size: 13, weight: .medium))
@@ -133,7 +133,8 @@ struct MenuPanel: View {
                 ForEach(state.menu.hardware(for: role) + state.menu.virtual(for: role)) { device in
                     Button { state.menu.select(device, for: role) } label: {
                         HStack(spacing: 10) {
-                            DeviceTile(device: device, role: role, size: 20, circle: true)
+                            DeviceTile(device: device, role: role, size: 20, circle: true,
+                                       color: state.menu.isCurrent(device, for: role) ? .accentColor : .gray)
                             Text(device.name).lineLimit(1)
                             Spacer(minLength: 0)
                             if state.menu.isCurrent(device, for: role) {
