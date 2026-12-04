@@ -6,7 +6,7 @@ Status: `[ ]` to do · `[~]` in progress · `[x]` done
 
 ## Now / next / later
 
-- **Now:** M1 device layer is done apart from a manual check (S-13). Tests (S-15), CI (S-03), the app target (S-04), the policy engine (S-31) and the logo (S-24) are done. Priority lists (S-30) are saved. The device menu (S-20) works. Next: S-21 menu bar icon, S-22 launch at login, S-23 settings window, then S-32 applying priorities automatically.
+- **Now:** M0 and M1 are done. Tests (S-15), CI (S-03), the app target (S-04), the policy engine (S-31) and the logo (S-24) are done. Priority lists (S-30) are saved. The device menu (S-20) works. Next: S-21 menu bar icon, S-22 launch at login, S-23 settings window, then S-32 applying priorities automatically.
 - **Next:** M2 menu bar MVP, then M3 priorities.
 - **Later:** M4 mic pinning, M5 rules, M6 polish, M7 release.
 
@@ -61,8 +61,8 @@ Done when `steadio watch` shows devices connecting and disconnecting live, and `
   - *Finding:* on macOS 26, Bluetooth headsets show up as **two devices**, `<address>:output` and `<address>:input`, each with its own UID. "The AirPods" in the UI therefore maps to two UIDs, and mic pinning (M4) only has to manage the `:input` one. An iPhone also appears as a mic through Continuity.
 - [x] **S-11 Read the current defaults** for output, input and system sounds (alerts).
 - [x] **S-12 Set the defaults.** Accept: `steadio set output <name or UID>` switches output and Sound settings reflects it.
-- [~] **S-13 Watch for changes.** Device list changes and default-device changes as an `AsyncStream`, built on CoreAudio property listeners. Accept: `steadio watch` prints connect/disconnect and default changes within a second.
-  - *Status:* default changes verified live. Connect/disconnect still needs a manual check with a real device (put AirPods in their case and take them out while `steadio watch` runs).
+- [x] **S-13 Watch for changes.** Device list changes and default-device changes as an `AsyncStream`, built on CoreAudio property listeners. Accept: `steadio watch` prints connect/disconnect and default changes within a second.
+  - *Verified* with AirPods Pro: both halves connect and disconnect, and macOS moves output, input **and alerts** to them, all within the same second. On disconnect all three move back to the built-in devices.
 - [x] **S-14 `AudioSystem` protocol and fake.** Everything above sits behind a protocol, with a fake implementation for tests.
 - [x] **S-15 Tests** for device matching and the fake audio system.
 

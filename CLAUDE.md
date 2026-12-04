@@ -4,8 +4,8 @@ Steadio is a macOS menu bar app that keeps audio devices where the user wants th
 
 ## Where we left off (2026-12-04)
 
-- **Done:** M0 and M1, apart from the S-13 manual check. CoreAudio device layer and `steadio` CLI, policy engine (S-31), tests (S-15, 33 passing), CI on GitHub Actions (S-03), logo (S-24), and a skeleton menu bar app (S-04), saved priority lists (S-30), the device menu (S-20).
-- **Waiting on Mohamed:** manual check of S-13: run `.build/debug/steadio watch`, put the AirPods in their case and take them out, and confirm `+ connected` / `- disconnected` lines appear. Then tick S-13.
+- **Done:** M0 and M1 (S-13 verified with AirPods). CoreAudio device layer and `steadio` CLI, policy engine (S-31), tests (S-15, 33 passing), CI on GitHub Actions (S-03), logo (S-24), and a skeleton menu bar app (S-04), saved priority lists (S-30), the device menu (S-20).
+- **Waiting on Mohamed:** nothing.
 - **Next for Claude:** rest of M2: S-21 menu bar icon, S-22 launch at login, S-23 settings window.
 
 ## Working agreements
@@ -37,4 +37,4 @@ Steadio is a macOS menu bar app that keeps audio devices where the user wants th
 - CoreAudio fires several listener callbacks per change; `events()` deduplicates by comparing with the last value.
 - Icon Composer files: colours are written `extended-srgb:r,g,b,a` (see Xcode's template `icon.json`). `ictool` (inside Icon Composer.app) renders any appearance from the command line; `actool` compiles `.icon` into `Assets.car` but exits 0 on errors and needs absolute paths.
 - Mohamed's icon style is Dark (`AppleIconAppearanceTheme = RegularDark`), so `NSWorkspace` icons on this Mac render the dark variant: black background. Use `ictool --rendition Default` to see the default look.
-- macOS really does move output **and** input to AirPods when they're used, as seen during development. That's the core problem Steadio solves.
+- When AirPods connect, macOS moves output, input **and alerts** to them in the same second (seen with `steadio watch`, S-13), and moves all three back on disconnect. That's the core problem Steadio solves.
