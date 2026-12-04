@@ -12,6 +12,9 @@
     <string>Steadio</string>
     <key>CFBundleIconFile</key>
     <string>Steadio</string>
+    <!-- The layered icon in Assets.car, used by macOS 26 and later. -->
+    <key>CFBundleIconName</key>
+    <string>Steadio</string>
     <key>CFBundlePackageType</key>
     <string>APPL</string>
     <key>CFBundleShortVersionString</key>

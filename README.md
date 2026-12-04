@@ -1,4 +1,4 @@
-<p align="center"><img src="Design/logo-256.png" width="128" height="128" alt="Steadio icon: a sound wave settling into a steady line"></p>
+<p align="center"><img src="Design/logo-256.png" width="128" height="128" alt="Steadio icon: a hi-fi knob set to a chosen position"></p>
 
 # Steadio
 

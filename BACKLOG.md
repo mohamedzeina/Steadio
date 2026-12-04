@@ -74,7 +74,7 @@ Done when Steadio can replace the Sound menu for everyday switching.
 - [ ] **S-21 Menu bar icon** that reflects the current output (speaker, headphones, AirPods, display).
 - [ ] **S-22 Launch at login** with `SMAppService`.
 - [ ] **S-23 Settings window** skeleton (General, Devices, Rules, About).
-- [x] **S-24 Logo and app icon.** A sound wave settling into a steady line, anchored by a dot. Sources in `Design/` (`make-logo.py` writes the SVGs, `render-icons.sh` renders `AppIcon.iconset`, `Steadio.icns` and the README logo). The app target (S-04) uses `AppIcon.iconset`.
+- [x] **S-24 Logo and app icon.** A hi-fi knob set to a chosen position, its amber arc lit up to there: you choose where audio goes and it stays set. `Design/make-logo.py` writes the flat `icon.svg` (for `Steadio.icns`, macOS 14 and 15, and the README), the layered Icon Composer `Steadio.icon` (Liquid Glass on macOS 26 and later) and `glyph.svg`. `render-icons.sh` renders the PNGs, the `.icns` and `preview.png` (all six macOS 27 appearances, via Xcode's `ictool`); `scripts/bundle-app.sh` compiles `Steadio.icon` into `Assets.car`.
 
 ## M3 Device priority
 
