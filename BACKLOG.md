@@ -6,7 +6,7 @@ Status: `[ ]` to do · `[~]` in progress · `[x]` done
 
 ## Now / next / later
 
-- **Now:** M0 and M1 are done. Tests (S-15), CI (S-03), the app target (S-04), the policy engine (S-31) and the logo (S-24) are done. Priority lists (S-30) are saved. The device menu (S-20) works. The menu bar icon follows the output (S-21). Open at Login (S-22) awaits a manual check; the settings window (S-23) is in. Priorities apply automatically (S-32) and can be ranked in Settings (S-33, awaiting a manual check). Manual picks are respected (S-34). The flip-flop guard is in (S-41), the lid-closed fallback (S-43, awaiting a manual check) and the call-quality explanation (S-42), which completes M4 mic pinning (S-40). Devices can be ignored (S-35). Next: M5 rules (S-50).
+- **Now:** M0 and M1 are done. Tests (S-15), CI (S-03), the app target (S-04), the policy engine (S-31) and the logo (S-24) are done. Priority lists (S-30) are saved. The device menu (S-20) works. The menu bar icon follows the output (S-21). Open at Login (S-22) awaits a manual check; the settings window (S-23) is in. Priorities apply automatically (S-32) and can be ranked in Settings (S-33). Manual picks are respected (S-34). The flip-flop guard is in (S-41), the lid-closed fallback (S-43) and the call-quality explanation (S-42), which completes M4 mic pinning (S-40). Devices can be ignored (S-35). Next: M5 rules (S-50).
 - **Next:** M5 rules.
 - **Later:** M6 polish, M7 release.
 
@@ -88,8 +88,8 @@ Done when unplugging and replugging devices always lands on your top-ranked avai
 - [x] **S-31 Policy engine.** Pure function: connected devices + priorities → desired defaults. Fully unit tested, including empty lists, unknown devices and ties.
 - [x] **S-32 Apply automatically** on device connect/disconnect, wake from sleep and launch, debounced so a burst of changes applies once.
   - `AutoSwitcher` waits until things are quiet for 1.5 s after a device change, since macOS switches defaults *after* the device appears and would undo an earlier switch. A default changing on its own (no device change) is left alone until S-34. Tested with the fake; does nothing until devices are ranked (S-33).
-- [~] **S-33 Drag-to-reorder UI** in Settings → Devices.
-  - *Status:* Output/Input lists with drag to reorder, remove, offline devices dimmed, and an "Add" list of connected unranked devices; changes save and apply at once. Needs a manual check with two or more devices (e.g. AirPods + speakers). Devices can only be added while connected.
+- [x] **S-33 Drag-to-reorder UI** in Settings → Devices.
+  - *Status:* Output/Input lists with drag to reorder, remove, offline devices dimmed, and an "Add" list of connected unranked devices; changes save and apply at once. Checked by hand with AirPods and the speakers. Devices can only be added while connected.
 - [x] **S-34 Respect manual choices.** Spike first: can a change made by the user be told apart from one macOS makes? Then implement "your manual pick wins until that device disconnects".
   - *Finding:* CoreAudio never says who changed a default. `AutoSwitcher` tells them apart by timing: a change while settling (after a device change, wake or launch) is macOS's; a change Steadio asked for is its own echo; anything else is a manual pick, which wins over the ranking until that device disconnects, the user clicks "Use My Ranking", or the ranking is edited. `steadio watch` now prints milliseconds to check the 1.5 s settle window against real devices.
 - [x] **S-35 Ignore list** for devices that should never be chosen automatically (e.g. a monitor's speakers). Settings → Devices: "Never Use Automatically" in a row's … or right-click menu; a "Never Used" section with Allow. Per role; an ignored device leaves the ranking, and if macOS switches to it Steadio moves to a stand-in. Choosing it by hand still works.
@@ -101,8 +101,8 @@ The feature most people want: keep a good mic when AirPods connect.
 - [x] **S-40 Pin the input.** When macOS switches the input to a Bluetooth headset, switch it back to the pinned mic. Done by ranking the Mac's mic in Settings → Devices → Input: the switcher puts it back after macOS moves to the AirPods (test `airPodsConnectingEndsWithThePinnedMic`, confirmed live with AirPods).
 - [x] **S-41 Flip-flop guard.** Stop reverting after N times in a minute, back off, and say so in the menu instead of fighting forever. Tested with the fake audio system.
   - `AutoSwitcher.Guard`: after 3 corrections of one role within 60 s, that role is left alone for 5 minutes, then retried. The panel says "Something keeps switching this · retrying at …" with Try Again. Tested with an injected clock.
-- [x] **S-42 Explain the benefit** in the UI: keeping the AirPods mic off keeps AirPods in high-quality playback mode, since using their mic drops playback to low-quality call audio. Settings → Devices → Input explains it; the menu warns "Sound drops to call quality while this mic is on" when the headset's own mic is in use and you didn't rank or pick it (`CallQuality`).
-- [x] **S-43 Fallback.** Allow the headset mic when no other mic is available (e.g. the laptop lid is closed). With the lid closed the built-in mic counts as unavailable: Steadio uses the next ranked mic, or, if the dead mic is still in use, a stand-in (a connected mic before the iPhone before virtual devices). Needs a manual check with the lid closed.
+- [x] **S-42 Explain the benefit** in the UI: keeping the AirPods mic off keeps AirPods in high-quality playback mode, since using their mic drops playback to low-quality call audio. Settings → Devices → Input explains it; the menu warns "Sound drops to call quality" when the headset's own mic is in use and you didn't rank or pick it (`CallQuality`).
+- [x] **S-43 Fallback.** Allow the headset mic when no other mic is available (e.g. the laptop lid is closed). With the lid closed the built-in mic counts as unavailable: Steadio uses the next ranked mic, or, if the dead mic is still in use, a stand-in (a connected mic before the iPhone before virtual devices). Checked by hand with the lid closed.
 
 ## M5 Rules
 

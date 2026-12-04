@@ -103,7 +103,7 @@ struct MenuPanel: View {
                             .foregroundStyle(detailColor(status.reason))
                             .lineLimit(1)
                         if role == .input, showsCallQualityHint(status.reason, input: device) {
-                            Label("Sound drops to call quality while this mic is on", systemImage: "waveform.badge.exclamationmark")
+                            Label("Sound drops to call quality", systemImage: "waveform.badge.exclamationmark")
                                 .font(.caption)
                                 .foregroundStyle(.orange)
                                 .lineLimit(1)
