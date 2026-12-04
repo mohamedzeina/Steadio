@@ -6,7 +6,7 @@ Status: `[ ]` to do · `[~]` in progress · `[x]` done
 
 ## Now / next / later
 
-- **Now:** M1 device layer is done apart from a manual check (S-13). Tests (S-15), CI (S-03), the app target (S-04), the policy engine (S-31) and the logo (S-24) are done. Priority lists (S-30) are saved. Next: M2 menu bar MVP (S-20 onwards), then S-32 applying priorities automatically.
+- **Now:** M1 device layer is done apart from a manual check (S-13). Tests (S-15), CI (S-03), the app target (S-04), the policy engine (S-31) and the logo (S-24) are done. Priority lists (S-30) are saved. The device menu (S-20) works. Next: S-21 menu bar icon, S-22 launch at login, S-23 settings window, then S-32 applying priorities automatically.
 - **Next:** M2 menu bar MVP, then M3 priorities.
 - **Later:** M4 mic pinning, M5 rules, M6 polish, M7 release.
 
@@ -70,7 +70,7 @@ Done when `steadio watch` shows devices connecting and disconnecting live, and `
 
 Done when Steadio can replace the Sound menu for everyday switching.
 
-- [ ] **S-20 Device menu.** Outputs and inputs listed with the current one checked; click to switch.
+- [x] **S-20 Device menu.** Outputs and inputs listed with the current one checked; click to switch. Virtual devices go in a submenu. Backed by `DeviceMenuModel` in SteadioCore, tested with the fake.
 - [ ] **S-21 Menu bar icon** that reflects the current output (speaker, headphones, AirPods, display).
 - [ ] **S-22 Launch at login** with `SMAppService`.
 - [ ] **S-23 Settings window** skeleton (General, Devices, Rules, About).

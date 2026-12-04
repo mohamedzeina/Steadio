@@ -2,19 +2,66 @@ import AppKit
 import SteadioCore
 import SwiftUI
 
-/// The menu bar app. For now just a skeleton (S-04); the device menu is
-/// S-20 and an icon that follows the current output is S-21.
+/// The menu bar app. The icon that follows the current output is S-21.
 @main
 struct SteadioApp: App {
     @NSApplicationDelegateAdaptor private var delegate: AppDelegate
+    @State private var model = DeviceMenuModel(audio: CoreAudioSystem())
 
     var body: some Scene {
-        MenuBarExtra("Steadio", systemImage: "hifispeaker") {
-            Text("Steadio \(Steadio.version)")
-            Divider()
-            Button("Quit Steadio") { NSApp.terminate(nil) }
-                .keyboardShortcut("q")
+        MenuBarExtra {
+            DeviceMenu(model: model)
+                .onAppear { model.start() }
+        } label: {
+            Image(systemName: "hifispeaker")
+                .task { model.start() }
         }
+    }
+}
+
+/// Outputs and inputs, the current one checked; click to switch.
+struct DeviceMenu: View {
+    let model: DeviceMenuModel
+
+    var body: some View {
+        if let error = model.lastError {
+            Text(error)
+            Divider()
+        }
+        section("Output", role: .output)
+        Divider()
+        section("Input", role: .input)
+        Divider()
+        Text("Steadio \(Steadio.version)")
+        Button("Quit Steadio") { NSApp.terminate(nil) }
+            .keyboardShortcut("q")
+    }
+
+    @ViewBuilder
+    private func section(_ title: String, role: DefaultRole) -> some View {
+        Section(title) {
+            let hardware = model.hardware(for: role)
+            if hardware.isEmpty {
+                Text("No \(title.lowercased()) devices")
+            }
+            ForEach(hardware) { device in
+                item(device, role: role)
+            }
+            let virtual = model.virtual(for: role)
+            if !virtual.isEmpty {
+                Menu("Virtual devices") {
+                    ForEach(virtual) { device in item(device, role: role) }
+                }
+            }
+        }
+    }
+
+    /// A Toggle renders as a checkmarked menu item.
+    private func item(_ device: AudioDevice, role: DefaultRole) -> some View {
+        Toggle(device.name, isOn: Binding(
+            get: { model.isCurrent(device, for: role) },
+            set: { isOn in if isOn { model.select(device, for: role) } }
+        ))
     }
 }
 
