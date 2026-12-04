@@ -34,7 +34,12 @@ struct SettingsView: View {
             // minimised and zoomed too, like other windows.
             DispatchQueue.main.async {
                 let window = NSApp.windows.first { $0.identifier?.rawValue == "com_apple_SwiftUI_Settings_window" }
-                window?.styleMask.formUnion([.miniaturizable, .resizable])
+                guard let window else { return }
+                window.styleMask.formUnion([.miniaturizable, .resizable])
+                // Open at the normal size, centred near the top of the
+                // screen, rather than wherever it was last zoomed to.
+                window.setContentSize(NSSize(width: 560, height: 540))
+                window.center()
             }
         }
         .onDisappear { NSApp.setActivationPolicy(.accessory) }
