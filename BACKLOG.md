@@ -60,7 +60,7 @@ Done when `steadio watch` shows devices connecting and disconnecting live, and `
 - [ ] **S-11 Read the current defaults** for output, input and system sounds (alerts).
 - [ ] **S-12 Set the defaults.** Accept: `steadio set output <name or UID>` switches output and Sound settings reflects it.
 - [ ] **S-13 Watch for changes.** Device list changes and default-device changes as an `AsyncStream`, built on CoreAudio property listeners. Accept: `steadio watch` prints connect/disconnect and default changes within a second.
-- [ ] **S-14 `AudioSystem` protocol and fake.** Everything above sits behind a protocol, with a fake implementation for tests.
+- [x] **S-14 `AudioSystem` protocol and fake.** Everything above sits behind a protocol, with a fake implementation for tests.
 - [ ] **S-15 Tests** for the device mapping and the fake (after S-01).
 
 ## M2 Menu bar MVP
