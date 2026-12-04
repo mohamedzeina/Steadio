@@ -19,5 +19,9 @@ let package = Package(
             name: "steadio",
             dependencies: ["SteadioCore"]
         ),
+        .testTarget(
+            name: "SteadioCoreTests",
+            dependencies: ["SteadioCore"]
+        ),
     ]
 )

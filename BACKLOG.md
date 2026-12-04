@@ -80,7 +80,8 @@ Done when Steadio can replace the Sound menu for everyday switching.
 Done when unplugging and replugging devices always lands on your top-ranked available device.
 
 - [ ] **S-30 Priority lists.** Ranked device UIDs for output and for input, saved between launches; disconnected devices stay in the list, shown as offline.
-- [ ] **S-31 Policy engine.** Pure function: connected devices + priorities → desired defaults. Fully unit tested, including empty lists, unknown devices and ties.
+- [~] **S-31 Policy engine.** Pure function: connected devices + priorities → desired defaults. Fully unit tested, including empty lists, unknown devices and ties.
+  - *Status:* `PolicyEngine.plan(devices:priorities:)` and `Plan.changes(from:)` written, with Swift Testing tests that compile. Tick once `swift test` runs them green (needs the Xcode license accepted, see S-01).
 - [ ] **S-32 Apply automatically** on device connect/disconnect, wake from sleep and launch, debounced so a burst of changes applies once.
 - [ ] **S-33 Drag-to-reorder UI** in Settings → Devices.
 - [ ] **S-34 Respect manual choices.** Spike first: can a change made by the user be told apart from one macOS makes? Then implement "your manual pick wins until that device disconnects".
