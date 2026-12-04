@@ -20,6 +20,10 @@ struct SteadioApp: App {
             MenuBarIcon(model: model)
                 .task { model.start() }
         }
+
+        Settings {
+            SettingsView(model: model, loginItem: loginItem)
+        }
     }
 }
 
@@ -62,6 +66,7 @@ struct DeviceMenu: View {
             Text(error)
         }
         Divider()
+        SettingsButton()
         Text("Steadio \(Steadio.version)")
         Button("Quit Steadio") { NSApp.terminate(nil) }
             .keyboardShortcut("q")
@@ -92,6 +97,26 @@ struct DeviceMenu: View {
             get: { model.isCurrent(device, for: role) },
             set: { isOn in if isOn { model.select(device, for: role) } }
         ))
+    }
+}
+
+/// Opens Settings and brings it to the front. A menu bar app isn't
+/// active, so without `activate` the window opens behind other apps.
+struct SettingsButton: View {
+    @Environment(\.openSettings) private var openSettings
+
+    var body: some View {
+        Button("Settings…") {
+            openSettings()
+            // The window exists after this run loop turn; then raise it.
+            DispatchQueue.main.async {
+                NSApp.activate()
+                let window = NSApp.windows.first { $0.identifier?.rawValue == "com_apple_SwiftUI_Settings_window" }
+                window?.makeKeyAndOrderFront(nil)
+                window?.orderFrontRegardless()
+            }
+        }
+        .keyboardShortcut(",")
     }
 }
 
