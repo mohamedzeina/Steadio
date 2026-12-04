@@ -6,7 +6,7 @@ Status: `[ ]` to do · `[~]` in progress · `[x]` done
 
 ## Now / next / later
 
-- **Now:** M1 device layer is done apart from a manual check (S-13). Tests (S-15), CI (S-03), the policy engine (S-31) and the logo (S-24) are done. Next: S-04 app target, S-30 priority lists, then M2.
+- **Now:** M1 device layer is done apart from a manual check (S-13). Tests (S-15), CI (S-03), the app target (S-04), the policy engine (S-31) and the logo (S-24) are done. Next: S-30 priority lists, then M2 menu bar MVP (S-20 onwards).
 - **Next:** M2 menu bar MVP, then M3 priorities.
 - **Later:** M4 mic pinning, M5 rules, M6 polish, M7 release.
 
@@ -50,7 +50,8 @@ These shape the plan. Each has an item below.
 - [x] **S-01 Install Xcode** (Mohamed). Xcode 27.2, license accepted. Free from the Mac App Store. Needed for tests (Swift Testing isn't in the Command Line Tools), the app target, signing and Instruments.
 - [x] **S-02 Package layout.** `Package.swift` with the `SteadioCore` library and the `steadio` executable; `swift build` works with the Command Line Tools.
 - [x] **S-03 CI.** GitHub Actions on a macOS runner (free for public repos): build and test on every push and pull request.
-- [ ] **S-04 App target.** Xcode project with a menu-bar-only app (`MenuBarExtra`, no Dock icon) that depends on `SteadioCore`.
+- [x] **S-04 App target.** Menu-bar-only app (`MenuBarExtra`, no Dock icon) that depends on `SteadioCore`.
+  - *Decision:* a SwiftPM executable target (`SteadioApp`) instead of an Xcode project, so it builds with `swift build` in CI and there's no `.xcodeproj` to merge. `scripts/bundle-app.sh` wraps it into `build/Steadio.app` with `scripts/Info.plist` (`LSUIElement`) and the icon, ad-hoc signed. Open `Package.swift` in Xcode to edit and debug it.
 
 ## M1 Device layer (CoreAudio)
 

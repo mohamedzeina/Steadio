@@ -4,9 +4,9 @@ Steadio is a macOS menu bar app that keeps audio devices where the user wants th
 
 ## Where we left off (2026-12-04)
 
-- **Done:** M1 device layer, apart from the items below. `steadio list`, `defaults`, `set` and `watch` work against real CoreAudio. S-31 policy engine, tested. S-24 logo and app icon in `Design/`. Xcode 27.2 is installed and `swift test` works.
+- **Done:** M0 and M1, apart from the S-13 manual check. CoreAudio device layer and `steadio` CLI, policy engine (S-31), tests (S-15, 33 passing), CI on GitHub Actions (S-03), logo (S-24), and a skeleton menu bar app (S-04).
 - **Waiting on Mohamed:** manual check of S-13: run `.build/debug/steadio watch`, put the AirPods in their case and take them out, and confirm `+ connected` / `- disconnected` lines appear. Then tick S-13.
-- **Next for Claude:** S-15 tests (device matching and the fake), S-03 CI, S-04 app target (use `Design/AppIcon.iconset`), S-30 priority lists, then M2.
+- **Next for Claude:** S-30 priority lists (persist `Priorities`), then M2: S-20 device menu, S-21 menu bar icon, S-22 launch at login, S-23 settings window.
 
 ## Working agreements
 
@@ -23,6 +23,9 @@ Steadio is a macOS menu bar app that keeps audio devices where the user wants th
   - `DeviceMatching.swift`: `findDevice(query, in:, for:)` matches by UID, exact name, then unique part of a name, among devices that can fill the role.
   - `CoreAudio/`: the real implementation (`CoreAudioSystem`), typed property wrappers, and the property listeners behind `events()`.
 - `Sources/steadio`: the command-line tool (`main.swift`).
+- `Sources/SteadioApp`: the SwiftUI menu bar app. `scripts/bundle-app.sh` builds `build/Steadio.app` (Info.plist in `scripts/`, icon from `Design/`).
+- `Tests/SteadioCoreTests`: Swift Testing tests, run with `swift test`. Shared devices in `Fixtures.swift`.
+- `Design/`: logo sources and rendered icons (`make-logo.py`, `render-icons.sh`).
 
 ## Facts learned
 

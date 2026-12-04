@@ -7,6 +7,7 @@ let package = Package(
     products: [
         .library(name: "SteadioCore", targets: ["SteadioCore"]),
         .executable(name: "steadio", targets: ["steadio"]),
+        .executable(name: "SteadioApp", targets: ["SteadioApp"]),
     ],
     targets: [
         // Everything Steadio decides and does, independent of any UI.
@@ -17,6 +18,11 @@ let package = Package(
         // Command-line tool for inspecting and driving the audio system.
         .executableTarget(
             name: "steadio",
+            dependencies: ["SteadioCore"]
+        ),
+        // The menu bar app. scripts/bundle-app.sh wraps it into Steadio.app.
+        .executableTarget(
+            name: "SteadioApp",
             dependencies: ["SteadioCore"]
         ),
         .testTarget(

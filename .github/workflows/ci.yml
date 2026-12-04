@@ -28,3 +28,6 @@ jobs:
       # Tests use FakeAudioSystem only, so they need no audio hardware.
       - name: Test
         run: swift test
+
+      - name: Bundle the app
+        run: scripts/bundle-app.sh
