@@ -321,10 +321,7 @@ private struct PauseRow: View {
     let state: AppState
 
     var body: some View {
-        Toggle(isOn: Binding(
-            get: { state.isPaused },
-            set: { $0 ? state.pause(for: .seconds(3600)) : state.resume() }
-        )) {
+        HStack(spacing: 10) {
             VStack(alignment: .leading, spacing: 1) {
                 Text("Pause for 1 hour")
                 if let until = state.pausedUntil, state.isPaused {
@@ -337,9 +334,16 @@ private struct PauseRow: View {
                         .foregroundStyle(.secondary)
                 }
             }
+            Spacer(minLength: 0)
+            // The switch sits at the trailing edge, in line with the chevrons.
+            Toggle("Pause for 1 hour", isOn: Binding(
+                get: { state.isPaused },
+                set: { $0 ? state.pause(for: .seconds(3600)) : state.resume() }
+            ))
+            .labelsHidden()
+            .toggleStyle(.switch)
+            .controlSize(.small)
         }
-        .toggleStyle(.switch)
-        .controlSize(.small)
         .padding(.horizontal, 6)
     }
 }
@@ -354,7 +358,7 @@ private struct PillButtonStyle: ButtonStyle {
             .foregroundStyle(.tint)
             .padding(.horizontal, 9)
             .padding(.vertical, 4)
-            .background(.tint.opacity(configuration.isPressed ? 0.28 : hovering ? 0.2 : 0.14), in: Capsule())
+            .background(.tint.opacity(configuration.isPressed ? 0.34 : hovering ? 0.26 : 0.2), in: Capsule())
             .contentShape(Capsule())
             .onHover { hovering = $0 }
             .animation(.easeOut(duration: 0.12), value: hovering)
