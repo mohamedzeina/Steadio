@@ -56,6 +56,8 @@ public final class AutoSwitcher {
     /// Connected devices that can't be used right now (the built-in mic
     /// with the lid closed). Read at apply time.
     @ObservationIgnored public var unavailable: () -> Set<String> = { [] }
+    /// Devices never to choose, per role (S-35). Read at apply time.
+    @ObservationIgnored public var ignored: () -> Priorities = { Priorities() }
 
     @ObservationIgnored private let audio: any AudioSystem
     @ObservationIgnored private let priorities: () -> Priorities
@@ -156,7 +158,7 @@ public final class AutoSwitcher {
         guard let devices = try? audio.devices(), let current = try? audio.defaults() else { return [] }
         known = current
         let plan = PolicyEngine.plan(devices: devices, priorities: priorities(),
-                                     unavailable: unavailable(), current: current)
+                                     unavailable: unavailable(), ignored: ignored(), current: current)
         // Back-offs that have run out are forgotten.
         backedOff = backedOff.filter { $0.value > now() }
         let actions = plan.changes(from: current)

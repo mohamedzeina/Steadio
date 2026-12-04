@@ -156,7 +156,10 @@ private struct DevicesTab: View {
 
     var body: some View {
         let ranked = state.settings.ranked(role, connected: state.menu.devices)
-        let available = state.menu.hardware(for: role).filter { !state.settings.priorities[role].contains($0.uid) }
+        let ignored = state.settings.ignoredRows(role, connected: state.menu.devices)
+        let available = state.menu.hardware(for: role).filter {
+            !state.settings.priorities[role].contains($0.uid) && !state.settings.ignored[role].contains($0.uid)
+        }
 
         Form {
             Section {
@@ -212,18 +215,61 @@ private struct DevicesTab: View {
                             DeviceText(name: device.name, status: state.menu.isCurrent(device, for: role) ? .inUse : .connected)
                             Spacer()
                             Button("Add") {
-                                state.settings.noteNames(of: [device])
-                                state.settings.priorities.append(device.uid, for: role)
+                                state.settings.rank(device, for: role)
                                 state.applyPriorities()
                             }
                             .modernButtonStyle()
+                            Menu {
+                                neverUse(device)
+                            } label: {
+                                Image(systemName: "ellipsis.circle")
+                            }
+                            .menuStyle(.borderlessButton)
+                            .menuIndicator(.hidden)
+                            .fixedSize()
+                            .help("More for \(device.name)")
+                        }
+                        .contextMenu { neverUse(device) }
+                    }
+                }
+            }
+
+            if !ignored.isEmpty {
+                Section {
+                    ForEach(ignored) { row in
+                        HStack(spacing: 12) {
+                            Image(systemName: "nosign")
+                                .font(.title3)
+                                .foregroundStyle(.secondary)
+                                .frame(width: 30)
+                            DeviceText(name: row.name, status: state.menu.defaults[role] == row.uid ? .inUse
+                                       : row.isConnected ? .connected : .offline)
+                            Spacer()
+                            Button("Allow") {
+                                state.settings.allow(row.uid, for: role)
+                            }
+                            .modernButtonStyle()
+                            .help("Let Steadio use \(row.name) again")
                         }
                     }
+                } header: {
+                    Text("Never Used")
+                } footer: {
+                    Text("Steadio never picks these, and moves off them if macOS does. You can still choose one by hand.")
+                        .foregroundStyle(.secondary)
                 }
             }
         }
         .formStyle(.grouped)
         .animation(.default, value: state.settings.priorities)
+        .animation(.default, value: state.settings.ignored)
+    }
+
+    private func neverUse(_ device: AudioDevice) -> some View {
+        Button("Never Use Automatically", systemImage: "nosign") {
+            state.settings.ignore(device, for: role)
+            state.applyPriorities()
+        }
     }
 }
 
@@ -267,6 +313,12 @@ private struct RankedRow: View {
             .foregroundStyle(.secondary)
         }
         .padding(.vertical, 2)
+        .contextMenu {
+            Button("Never Use Automatically", systemImage: "nosign") {
+                state.settings.ignore(device, for: role)
+                state.applyPriorities()
+            }
+        }
         .accessibilityElement(children: .combine)
         .accessibilityLabel("\(index + 1). \(row.name), \(status.label)")
     }

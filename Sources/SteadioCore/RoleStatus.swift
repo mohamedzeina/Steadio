@@ -62,7 +62,8 @@ public struct RoleStatus: Sendable, Equatable {
         enabled: Bool = true,
         manualPick: String? = nil,
         backedOffUntil: Date? = nil,
-        unavailable: Set<String> = []
+        unavailable: Set<String> = [],
+        ignored: [String] = []
     ) {
         let current = defaults[role]
         deviceName = current.map { uid in devices.first { $0.uid == uid }?.name ?? uid }
@@ -82,7 +83,7 @@ public struct RoleStatus: Sendable, Equatable {
             reason = .manualPick
             return
         }
-        let usable = devices.filter { !unavailable.contains($0.uid) }
+        let usable = devices.filter { !unavailable.contains($0.uid) && !ignored.contains($0.uid) }
         switch PolicyEngine.choose(role, devices: usable, ranked: priorities[role]) {
         case .noPriorities:
             reason = .macOSChoice

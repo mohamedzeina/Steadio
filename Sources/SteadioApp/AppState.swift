@@ -61,6 +61,7 @@ final class AppState {
             return isPaused || !settings.autoSwitch
         }
         switcher.unavailable = { [weak self] in self?.unavailable ?? [] }
+        switcher.ignored = { [weak self] in self?.settings.ignored ?? Priorities() }
     }
 
     /// Stop switching for a while, e.g. to let macOS do its thing.
@@ -88,7 +89,7 @@ final class AppState {
         RoleStatus(role, devices: menu.devices, defaults: menu.defaults, priorities: settings.priorities,
                    paused: isPaused, enabled: settings.autoSwitch, manualPick: manualPicks[role],
                    backedOffUntil: switcher.isBackedOff(role) ? switcher.backedOff[role] : nil,
-                   unavailable: unavailable)
+                   unavailable: unavailable, ignored: settings.ignored[role])
     }
 
     /// Start listening. Safe to call more than once.

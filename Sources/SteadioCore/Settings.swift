@@ -18,17 +18,22 @@ public struct Settings: Sendable, Equatable, Codable {
     public var menuBarIcon: MenuBarIconStyle
     /// Off: Steadio keeps your rankings but doesn't act on them.
     public var autoSwitch: Bool
+    /// Devices never chosen automatically, per role (S-35). If macOS
+    /// switches to one, Steadio moves off it again.
+    public var ignored: Priorities
 
     public init(
         priorities: Priorities = Priorities(),
         deviceNames: [String: String] = [:],
         menuBarIcon: MenuBarIconStyle = .steadio,
-        autoSwitch: Bool = true
+        autoSwitch: Bool = true,
+        ignored: Priorities = Priorities()
     ) {
         self.priorities = priorities
         self.deviceNames = deviceNames
         self.menuBarIcon = menuBarIcon
         self.autoSwitch = autoSwitch
+        self.ignored = ignored
     }
 
     /// Settings saved by an older Steadio lack newer keys; those take
@@ -40,6 +45,36 @@ public struct Settings: Sendable, Equatable, Codable {
         deviceNames = try container.decodeIfPresent([String: String].self, forKey: .deviceNames) ?? defaults.deviceNames
         menuBarIcon = try container.decodeIfPresent(MenuBarIconStyle.self, forKey: .menuBarIcon) ?? defaults.menuBarIcon
         autoSwitch = try container.decodeIfPresent(Bool.self, forKey: .autoSwitch) ?? defaults.autoSwitch
+        ignored = try container.decodeIfPresent(Priorities.self, forKey: .ignored) ?? defaults.ignored
+    }
+
+    /// Never choose `device` for `role` automatically. It leaves the
+    /// ranking, since a device can't be both.
+    public mutating func ignore(_ device: AudioDevice, for role: DefaultRole) {
+        noteNames(of: [device])
+        priorities.remove(device.uid, from: role)
+        ignored.append(device.uid, for: role)
+    }
+
+    /// Let Steadio choose `uid` for `role` again (it still needs ranking).
+    public mutating func allow(_ uid: String, for role: DefaultRole) {
+        ignored.remove(uid, from: role)
+    }
+
+    /// Rank `device` for `role`, which also stops ignoring it.
+    public mutating func rank(_ device: AudioDevice, for role: DefaultRole) {
+        noteNames(of: [device])
+        ignored.remove(device.uid, from: role)
+        priorities.append(device.uid, for: role)
+    }
+
+    /// The ignored devices for `role` as rows for the UI.
+    public func ignoredRows(_ role: DefaultRole, connected: [AudioDevice]) -> [RankedDevice] {
+        let online = Dictionary(connected.map { ($0.uid, $0) }, uniquingKeysWith: { first, _ in first })
+        return ignored[role].map { uid in
+            RankedDevice(uid: uid, name: online[uid]?.name ?? deviceNames[uid] ?? uid,
+                         isConnected: online[uid]?.supports(role.direction) ?? false)
+        }
     }
 
     /// Remember the current names of connected devices.

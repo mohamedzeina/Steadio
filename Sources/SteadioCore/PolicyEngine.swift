@@ -89,19 +89,23 @@ public enum PolicyEngine {
     ///   - unavailable: UIDs of devices that are connected but can't be
     ///     used right now, like the built-in mic with the lid closed
     ///     (S-43). They're skipped as if disconnected.
-    ///   - current: the defaults now. When one of them is unavailable and
-    ///     nothing ranked can take over, the plan falls back to another
-    ///     connected device rather than leave a dead one in use.
+    ///   - ignored: per role, devices never to choose (S-35). Like
+    ///     unavailable ones, but only for that role.
+    ///   - current: the defaults now. When one of them is unavailable or
+    ///     ignored and nothing ranked can take over, the plan falls back
+    ///     to another connected device rather than leave it in use.
     public static func plan(
         devices: [AudioDevice],
         priorities: Priorities,
         unavailable: Set<String> = [],
+        ignored: Priorities = Priorities(),
         current: DefaultDevices = DefaultDevices()
     ) -> Plan {
-        let usable = devices.filter { !unavailable.contains($0.uid) }
         func decide(_ role: DefaultRole) -> Choice {
+            let blocked = unavailable.union(ignored[role])
+            let usable = devices.filter { !blocked.contains($0.uid) }
             let choice = choose(role, devices: usable, ranked: priorities[role])
-            guard choice.uid == nil, let now = current[role], unavailable.contains(now),
+            guard choice.uid == nil, let now = current[role], blocked.contains(now),
                   let other = fallback(role, devices: usable) else { return choice }
             return .fallback(uid: other)
         }
