@@ -6,8 +6,8 @@ Status: `[ ]` to do · `[~]` in progress · `[x]` done
 
 ## Now / next / later
 
-- **Now:** M0 and M1 are done. Tests (S-15), CI (S-03), the app target (S-04), the policy engine (S-31) and the logo (S-24) are done. Priority lists (S-30) are saved. The device menu (S-20) works. The menu bar icon follows the output (S-21). Open at Login (S-22) awaits a manual check; the settings window (S-23) is in. Priorities apply automatically (S-32) and can be ranked in Settings (S-33). Manual picks are respected (S-34). The flip-flop guard is in (S-41), the lid-closed fallback (S-43) and the call-quality explanation (S-42), which completes M4 mic pinning (S-40). Devices can be ignored (S-35). Rules work (S-50 to S-53) and await a manual check. Next: S-55 "why this device" with rules, then M6 polish.
-- **Next:** M5 manual check, then M6 polish.
+- **Now:** M0 and M1 are done. Tests (S-15), CI (S-03), the app target (S-04), the policy engine (S-31) and the logo (S-24) are done. Priority lists (S-30) are saved. The device menu (S-20) works. The menu bar icon follows the output (S-21). Open at Login (S-22) awaits a manual check; the settings window (S-23) is in. Priorities apply automatically (S-32) and can be ranked in Settings (S-33). Manual picks are respected (S-34). The flip-flop guard is in (S-41), the lid-closed fallback (S-43) and the call-quality explanation (S-42), which completes M4 mic pinning (S-40). Devices can be ignored (S-35). Rules work (S-50 to S-53, checked by hand). Next: S-55 "why this device" with rules, then M6 polish.
+- **Next:** M6 polish.
 - **Later:** M6 polish, M7 release.
 
 ## Scope
@@ -112,7 +112,7 @@ Done when "when Zoom is running, use the headset" works.
   - `Rule` (condition, optional output and input device), `RuleContext` (running apps, displays). Per role, the first enabled matching rule whose device is connected wins; otherwise the ranking. Rules beat the ignore list but not a dead device or a manual pick. Alerts stay with the ranking. Saved in `Settings.rules`.
 - [x] **S-51 Condition: app running** (`NSWorkspace` launch/quit notifications). `RuleContextMonitor` tracks apps with a Dock presence by bundle ID; launches and quits re-apply at once (`AutoSwitcher.contextChanged`), only while rules exist.
 - [x] **S-52 Condition: display connected** (e.g. at the desk → desk speakers). External screens are identified by vendor, model and serial number (stable across reboots and ports), refreshed on `didChangeScreenParametersNotification`.
-- [x] **S-53 Rule editor UI.** Settings → Rules lists rules (app icon or display, "When … is running", the devices), with an on/off switch, reorder, edit and delete. "Add Rule…" opens a sheet: an app (running, or any app via Other…) or a connected display, then Output and Input ("Don't change" leaves a role to the ranking). M5 needs a manual check: a rule for Zoom (or any app) moving output and input to the AirPods, and back when it quits.
+- [x] **S-53 Rule editor UI.** Settings → Rules lists rules (app icon or display, "When … is running", the devices), with an on/off switch, reorder, edit and delete. "Add Rule…" opens a sheet: an app (running, or any app via Other…) or a connected display, then Output and Input ("Don't change" leaves a role to the ranking). Checked by hand: an app rule moves output and input to the AirPods, and back when the app quits.
 - [ ] **S-54 Condition: Wi-Fi network** (stretch; needs Location permission).
 - [~] **S-55 "Why this device?"** The menu says which rule or priority chose the current device. Builds trust and makes bugs easy to report.
   - *Status:* the menu now leads with what Steadio is keeping and why (`RoleStatus`: "Your #1 of 2", "macOS's choice", "Your #1 available is …", "paused"), plus Pause for 1 Hour; manual switching moved to submenus, since the Sound menu covers it. Rules come with M5.
