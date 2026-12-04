@@ -54,6 +54,13 @@ import Testing
         #expect(s.reason == .off)
     }
 
+    @Test func manualPickIsShownAsSuch() {
+        let s = RoleStatus(.input, devices: devices, defaults: DefaultDevices(input: Fixtures.airPodsIn.uid),
+                           priorities: Priorities(input: [Fixtures.mic.uid]), paused: false,
+                           manualPick: Fixtures.airPodsIn.uid)
+        #expect(s.reason == .manualPick)
+    }
+
     @Test func noDeviceInUse() {
         #expect(status(.input, current: nil, Priorities()).deviceName == nil)
     }

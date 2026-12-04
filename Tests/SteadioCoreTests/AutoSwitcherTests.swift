@@ -93,6 +93,85 @@ import Testing
         #expect(try system.defaults().input == Fixtures.usbMic.uid)
     }
 
+    @Test func manualPickSurvivesOtherDeviceChanges() async throws {
+        // You pick the built-in mic by hand; then a USB mic (ranked first)
+        // is plugged in. Your pick stands until its device goes away.
+        let (switcher, system) = setUp()
+        switcher.start()
+        defer { switcher.stop() }
+        try await waitForSettle()
+
+        system.connect(Fixtures.usbMic)
+        try await waitForSettle()
+        #expect(try system.defaults().input == Fixtures.usbMic.uid)
+
+        system.simulateSystemSwitch(.input, to: Fixtures.mic.uid) // by hand
+        try await waitForSettle()
+        #expect(switcher.manualPicks[.input] == Fixtures.mic.uid)
+
+        system.connect(Fixtures.airPodsOut) // something else changes
+        try await waitForSettle()
+        #expect(try system.defaults().input == Fixtures.mic.uid)
+        #expect(try system.defaults().output == Fixtures.airPodsOut.uid) // output still follows ranking
+    }
+
+    @Test func manualPickEndsWhenItsDeviceDisconnects() async throws {
+        let (switcher, system) = setUp()
+        system.connect(Fixtures.usbMic)
+        system.connect(Fixtures.airPodsIn)
+        switcher.start()
+        defer { switcher.stop() }
+        try await waitForSettle()
+
+        system.simulateSystemSwitch(.input, to: Fixtures.airPodsIn.uid) // by hand
+        try await waitForSettle()
+        #expect(switcher.manualPicks[.input] == Fixtures.airPodsIn.uid)
+
+        system.disconnect(Fixtures.airPodsIn.uid)
+        try await waitForSettle()
+        #expect(switcher.manualPicks[.input] == nil)
+        #expect(try system.defaults().input == Fixtures.usbMic.uid)
+    }
+
+    @Test func ownSwitchesAreNotManualPicks() async throws {
+        let (switcher, system) = setUp()
+        switcher.start()
+        defer { switcher.stop() }
+        try await waitForSettle()
+        system.connect(Fixtures.usbMic)
+        try await waitForSettle() // Steadio switches the input itself
+        #expect(try system.defaults().input == Fixtures.usbMic.uid)
+        #expect(switcher.manualPicks.isEmpty)
+    }
+
+    @Test func macOSSwitchAfterConnectIsNotAManualPick() async throws {
+        let (switcher, system) = setUp()
+        system.connect(Fixtures.usbMic)
+        switcher.start()
+        defer { switcher.stop() }
+        try await waitForSettle()
+
+        system.connect(Fixtures.airPodsIn)
+        system.simulateSystemSwitch(.input, to: Fixtures.airPodsIn.uid) // macOS, while settling
+        try await waitForSettle()
+        #expect(switcher.manualPicks.isEmpty)
+        #expect(try system.defaults().input == Fixtures.usbMic.uid)
+    }
+
+    @Test func clearingAManualPickAppliesTheRankingAgain() async throws {
+        let (switcher, system) = setUp()
+        system.connect(Fixtures.usbMic)
+        switcher.start()
+        defer { switcher.stop() }
+        try await waitForSettle()
+        system.simulateSystemSwitch(.input, to: Fixtures.mic.uid)
+        try await waitForSettle()
+
+        switcher.clearManualPick(.input)
+        switcher.applyNow()
+        #expect(try system.defaults().input == Fixtures.usbMic.uid)
+    }
+
     @Test func leavesALoneDefaultChangeAlone() async throws {
         // The user picking the built-in mic in Control Center is not a
         // device change, so it isn't undone.

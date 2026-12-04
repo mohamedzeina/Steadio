@@ -110,7 +110,9 @@ func watch() async throws {
     print("output: \(name(current.output)) · input: \(name(current.input)) · alerts: \(name(current.systemOutput))\n")
 
     for await event in audio.events() {
-        let time = Date().formatted(date: .omitted, time: .standard)
+        // Milliseconds, to measure how soon macOS switches after a device
+        // appears (S-34 tunes AutoSwitcher's settle time from this).
+        let time = Date().formatted(.dateTime.hour(.twoDigits(amPM: .omitted)).minute(.twoDigits).second(.twoDigits).secondFraction(.fractional(3)))
         switch event {
         case let .devicesChanged(new):
             let oldUIDs = Set(devices.map(\.uid))

@@ -128,6 +128,17 @@ struct MenuPanel: View {
             .help(isExpanded ? "Hide devices" : "Switch \(role == .input ? "input" : "output") by hand")
         }
 
+        if status.reason == .manualPick {
+            HStack {
+                Button("Use My Ranking") { state.useRanking(for: role) }
+                    .controlSize(.small)
+                    .modernButtonStyle()
+                Spacer()
+            }
+            .padding(.leading, 42)
+            .padding(.bottom, 4)
+        }
+
         if isExpanded {
             VStack(spacing: 0) {
                 ForEach(state.menu.hardware(for: role) + state.menu.virtual(for: role)) { device in

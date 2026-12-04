@@ -6,7 +6,7 @@ Status: `[ ]` to do · `[~]` in progress · `[x]` done
 
 ## Now / next / later
 
-- **Now:** M0 and M1 are done. Tests (S-15), CI (S-03), the app target (S-04), the policy engine (S-31) and the logo (S-24) are done. Priority lists (S-30) are saved. The device menu (S-20) works. The menu bar icon follows the output (S-21). Open at Login (S-22) awaits a manual check; the settings window (S-23) is in. Priorities apply automatically (S-32) and can be ranked in Settings (S-33, awaiting a manual check). Next: S-34 spike, S-35 ignore list, then M4.
+- **Now:** M0 and M1 are done. Tests (S-15), CI (S-03), the app target (S-04), the policy engine (S-31) and the logo (S-24) are done. Priority lists (S-30) are saved. The device menu (S-20) works. The menu bar icon follows the output (S-21). Open at Login (S-22) awaits a manual check; the settings window (S-23) is in. Priorities apply automatically (S-32) and can be ranked in Settings (S-33, awaiting a manual check). Manual picks are respected (S-34). Next: S-35 ignore list, then M4.
 - **Next:** M2 menu bar MVP, then M3 priorities.
 - **Later:** M4 mic pinning, M5 rules, M6 polish, M7 release.
 
@@ -90,7 +90,8 @@ Done when unplugging and replugging devices always lands on your top-ranked avai
   - `AutoSwitcher` waits until things are quiet for 1.5 s after a device change, since macOS switches defaults *after* the device appears and would undo an earlier switch. A default changing on its own (no device change) is left alone until S-34. Tested with the fake; does nothing until devices are ranked (S-33).
 - [~] **S-33 Drag-to-reorder UI** in Settings → Devices.
   - *Status:* Output/Input lists with drag to reorder, remove, offline devices dimmed, and an "Add" list of connected unranked devices; changes save and apply at once. Needs a manual check with two or more devices (e.g. AirPods + speakers). Devices can only be added while connected.
-- [ ] **S-34 Respect manual choices.** Spike first: can a change made by the user be told apart from one macOS makes? Then implement "your manual pick wins until that device disconnects".
+- [x] **S-34 Respect manual choices.** Spike first: can a change made by the user be told apart from one macOS makes? Then implement "your manual pick wins until that device disconnects".
+  - *Finding:* CoreAudio never says who changed a default. `AutoSwitcher` tells them apart by timing: a change while settling (after a device change, wake or launch) is macOS's; a change Steadio asked for is its own echo; anything else is a manual pick, which wins over the ranking until that device disconnects, the user clicks "Use My Ranking", or the ranking is edited. `steadio watch` now prints milliseconds to check the 1.5 s settle window against real devices.
 - [ ] **S-35 Ignore list** for devices that should never be chosen automatically (e.g. a monitor's speakers).
 
 ## M4 Mic pinning

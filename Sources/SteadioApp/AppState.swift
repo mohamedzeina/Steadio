@@ -78,7 +78,7 @@ final class AppState {
     /// The menu's status line for `role`.
     func status(_ role: DefaultRole) -> RoleStatus {
         RoleStatus(role, devices: menu.devices, defaults: menu.defaults, priorities: settings.priorities,
-                   paused: isPaused, enabled: settings.autoSwitch)
+                   paused: isPaused, enabled: settings.autoSwitch, manualPick: manualPicks[role])
     }
 
     /// Start listening. Safe to call more than once.
@@ -98,8 +98,19 @@ final class AppState {
         }
     }
 
-    /// Apply the priorities now, e.g. right after the user reorders them.
+    /// Apply the priorities now, right after the user edits them. Editing
+    /// the ranking is a decision too, so it replaces any manual pick.
     func applyPriorities() {
+        switcher.clearManualPick()
+        switcher.applyNow()
+    }
+
+    /// Devices picked by hand, which win over the ranking (S-34).
+    var manualPicks: [DefaultRole: String] { switcher.manualPicks }
+
+    /// Drop the manual pick for `role` and go back to the ranking.
+    func useRanking(for role: DefaultRole) {
+        switcher.clearManualPick(role)
         switcher.applyNow()
     }
 

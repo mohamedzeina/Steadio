@@ -1,6 +1,8 @@
 import Foundation
+import Observation
 
-/// Applies the priority policy when the set of devices changes (S-32).
+/// Applies the priority policy when the set of devices changes (S-32), and
+/// respects devices you pick by hand (S-34).
 ///
 /// When a device connects, macOS moves the defaults to it in the same
 /// second, *after* the device appears. Switching straight away would be
@@ -9,10 +11,16 @@ import Foundation
 /// A burst of changes (both halves of a headset, several defaults moving)
 /// therefore leads to a single apply.
 ///
-/// It only acts after device changes, wake and launch. A default changing
-/// on its own, e.g. the user picking a device in Control Center, is left
-/// alone: telling those apart from macOS's own switches is S-34.
+/// CoreAudio never says who changed a default, so the switcher tells them
+/// apart by timing:
+/// - a change while things are settling (after a device change, wake or
+///   launch) is macOS's, and gets corrected;
+/// - a change Steadio made itself is recognised and ignored;
+/// - any other change is the user's (Sound menu, Control Center, another
+///   app). It becomes a manual pick that wins over the ranking until that
+///   device disconnects or `clearManualPick` is called.
 @MainActor
+@Observable
 public final class AutoSwitcher {
     /// What the switcher did, for the menu and diagnostics (S-55, S-63).
     public struct Action: Sendable, Equatable {
@@ -23,15 +31,23 @@ public final class AutoSwitcher {
     }
 
     public private(set) var lastActions: [Action] = []
-    public var onApply: (([Action]) -> Void)?
+    /// Devices picked by hand, by role; they win over the ranking.
+    public private(set) var manualPicks: [DefaultRole: String] = [:]
 
-    private let audio: any AudioSystem
-    private let priorities: () -> Priorities
+    @ObservationIgnored public var onApply: (([Action]) -> Void)?
     /// While true, nothing is switched. Read at apply time.
-    public var isPaused: () -> Bool = { false }
-    private let settle: Duration
-    private var listening: Task<Void, Never>?
-    private var pending: Task<Void, Never>?
+    @ObservationIgnored public var isPaused: () -> Bool = { false }
+
+    @ObservationIgnored private let audio: any AudioSystem
+    @ObservationIgnored private let priorities: () -> Priorities
+    @ObservationIgnored private let settle: Duration
+    @ObservationIgnored private var listening: Task<Void, Never>?
+    @ObservationIgnored private var pending: Task<Void, Never>?
+    /// The defaults as last seen, to work out which roles an event changed.
+    @ObservationIgnored private var known = DefaultDevices()
+    /// Switches Steadio just asked for, so their echo isn't taken as the
+    /// user's.
+    @ObservationIgnored private var expected: [DefaultRole: String] = [:]
 
     /// - Parameters:
     ///   - priorities: read at apply time, so edits take effect next time.
@@ -42,10 +58,12 @@ public final class AutoSwitcher {
         self.priorities = priorities
     }
 
-    /// Follow device changes until `stop()`, and apply once now (launch).
+    /// Follow device changes until `stop()`, and apply once things settle
+    /// (launch).
     public func start() {
         guard listening == nil else { return }
         let stream = audio.events()
+        known = (try? audio.defaults()) ?? DefaultDevices()
         listening = Task { [weak self] in
             for await event in stream {
                 self?.handle(event)
@@ -72,8 +90,13 @@ public final class AutoSwitcher {
         }
     }
 
-    /// Bring the defaults in line with the priorities, now. Returns what
-    /// it changed; nothing when everything is already right.
+    /// Forget a manual pick, so the ranking applies again. Nil: all roles.
+    public func clearManualPick(_ role: DefaultRole? = nil) {
+        if let role { manualPicks[role] = nil } else { manualPicks = [:] }
+    }
+
+    /// Bring the defaults in line with the priorities, now, leaving roles
+    /// with a manual pick alone. Returns what it changed.
     @discardableResult
     public func applyNow() -> [Action] {
         // Applying now makes a scheduled apply pointless.
@@ -81,13 +104,18 @@ public final class AutoSwitcher {
         pending = nil
         guard !isPaused() else { return [] }
         guard let devices = try? audio.devices(), let current = try? audio.defaults() else { return [] }
+        known = current
         let plan = PolicyEngine.plan(devices: devices, priorities: priorities())
-        let actions = plan.changes(from: current).map { change in
-            let rank: Int
-            if case let .use(_, r) = plan[change.role] { rank = r } else { rank = 0 }
-            let succeeded = (try? audio.setDefault(change.role, to: change.uid)) != nil
-            return Action(role: change.role, uid: change.uid, rank: rank, succeeded: succeeded)
-        }
+        let actions = plan.changes(from: current)
+            .filter { manualPicks[$0.role] == nil }
+            .map { change in
+                let rank: Int
+                if case let .use(_, r) = plan[change.role] { rank = r } else { rank = 0 }
+                expected[change.role] = change.uid
+                let succeeded = (try? audio.setDefault(change.role, to: change.uid)) != nil
+                if !succeeded { expected[change.role] = nil }
+                return Action(role: change.role, uid: change.uid, rank: rank, succeeded: succeeded)
+            }
         if !actions.isEmpty {
             lastActions = actions
             onApply?(actions)
@@ -97,13 +125,27 @@ public final class AutoSwitcher {
 
     func handle(_ event: AudioSystemEvent) {
         switch event {
-        case .devicesChanged:
+        case let .devicesChanged(devices):
+            // A manual pick lasts until its device goes away.
+            let connected = Set(devices.map(\.uid))
+            manualPicks = manualPicks.filter { connected.contains($0.value) }
             scheduleApply()
-        case .defaultsChanged:
-            // Part of a burst that started with a device change: macOS is
-            // still moving things, so wait for it to finish. Otherwise
-            // it's a change on its own, which isn't ours to undo (yet).
-            if pending != nil { scheduleApply() }
+
+        case let .defaultsChanged(new):
+            let changed = DefaultRole.allCases.filter { new[$0] != known[$0] }
+            known = new
+            let settling = pending != nil
+            for role in changed {
+                if let uid = new[role], expected[role] == uid {
+                    expected[role] = nil // Steadio's own switch
+                } else if settling {
+                    // macOS still moving things after a device change.
+                } else if let uid = new[role], !priorities()[role].isEmpty {
+                    manualPicks[role] = uid
+                }
+            }
+            // Wait for macOS to finish before correcting it.
+            if settling { scheduleApply() }
         }
     }
 }

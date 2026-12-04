@@ -13,6 +13,9 @@ public struct RoleStatus: Sendable, Equatable {
         /// the ranked device.
         case differsFromRanking(preferred: String)
         case paused
+        /// You picked this device by hand; it wins over the ranking until
+        /// it disconnects.
+        case manualPick
         /// Automatic switching is turned off in Settings.
         case off
     }
@@ -29,6 +32,7 @@ public struct RoleStatus: Sendable, Equatable {
         case .noRankedDeviceConnected: "None of your ranked devices is connected"
         case let .differsFromRanking(preferred): "Your #1 available is \(preferred)"
         case .paused: "Steadio is paused"
+        case .manualPick: "Your pick · ranking resumes when it disconnects"
         case .off: "Automatic switching is off"
         }
     }
@@ -44,7 +48,8 @@ public struct RoleStatus: Sendable, Equatable {
         defaults: DefaultDevices,
         priorities: Priorities,
         paused: Bool,
-        enabled: Bool = true
+        enabled: Bool = true,
+        manualPick: String? = nil
     ) {
         let current = defaults[role]
         deviceName = current.map { uid in devices.first { $0.uid == uid }?.name ?? uid }
@@ -54,6 +59,10 @@ public struct RoleStatus: Sendable, Equatable {
         }
         if paused {
             reason = .paused
+            return
+        }
+        if let manualPick, manualPick == current {
+            reason = .manualPick
             return
         }
         switch PolicyEngine.choose(role, devices: devices, ranked: priorities[role]) {
