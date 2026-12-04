@@ -122,7 +122,7 @@ Done when "when Zoom is running, use the headset" works.
 - [ ] **S-60 Optional notifications** when Steadio switches a device.
 - [ ] **S-61 Keyboard shortcut** to cycle outputs.
 - [ ] **S-62 First-run onboarding:** pick your main output and mic in under a minute.
-- [ ] **S-63 Diagnostics:** a log of recent switches and why, exportable for bug reports.
+- [x] **S-63 Diagnostics:** a log of recent switches and why, exportable for bug reports. Settings → Activity lists the last 200 changes (Steadio's with the reason, macOS's, yours, back-offs) until Steadio quits; Copy as Text adds the version, macOS and devices. `ActivityLog` in core; the switcher reports via `onApply`, `onObserve`, `onBackOff`.
 - [ ] **S-64 Accessibility:** VoiceOver labels and full keyboard navigation.
 - [ ] **S-65 Spotlight and Shortcuts actions** with App Intents ("Switch output to headphones").
 

@@ -32,6 +32,40 @@ public final class AutoSwitcher {
         /// Position in the ranking; -1 when a rule chose the device.
         public let rank: Int
         public let succeeded: Bool
+        /// Why Steadio chose this device (S-63).
+        public let cause: Cause
+
+        public init(role: DefaultRole, uid: String, rank: Int, succeeded: Bool, cause: Cause? = nil) {
+            self.role = role
+            self.uid = uid
+            self.rank = rank
+            self.succeeded = succeeded
+            self.cause = cause ?? .ranking(rank: rank)
+        }
+    }
+
+    /// Why Steadio switched.
+    public enum Cause: Sendable, Equatable {
+        case ranking(rank: Int)
+        /// A rule; `summary` is its condition ("Zoom is running").
+        case rule(summary: String)
+        /// A stand-in for a device that can't be used (S-43, S-35).
+        case fallback
+    }
+
+    /// A default that changed without Steadio, and who probably changed it.
+    public struct Sighting: Sendable, Equatable {
+        public enum Source: Sendable, Equatable {
+            /// While settling after a device change, wake or launch.
+            case macOS
+            /// Any other time, with something ranked: a manual pick.
+            case you
+            /// Nothing ranked for the role, so Steadio can't tell.
+            case unknown
+        }
+        public let role: DefaultRole
+        public let uid: String
+        public let source: Source
     }
 
     public private(set) var lastActions: [Action] = []
@@ -52,6 +86,10 @@ public final class AutoSwitcher {
     }
 
     @ObservationIgnored public var onApply: (([Action]) -> Void)?
+    /// Called for each default changed by someone else (S-63).
+    @ObservationIgnored public var onObserve: ((Sighting) -> Void)?
+    /// Called when Steadio stops correcting a role for a while (S-41).
+    @ObservationIgnored public var onBackOff: ((DefaultRole, Date) -> Void)?
     /// While true, nothing is switched. Read at apply time.
     @ObservationIgnored public var isPaused: () -> Bool = { false }
     /// Connected devices that can't be used right now (the built-in mic
@@ -179,17 +217,24 @@ public final class AutoSwitcher {
             .filter { allowCorrection(of: $0.role) }
             .map { change in
                 let rank: Int
+                let cause: Cause
                 // A fallback is ranked below everything you ranked; a
                 // rule above it.
                 switch plan[change.role] {
-                case let .use(_, r): rank = r
-                case .rule: rank = -1
-                default: rank = priorities()[change.role].count
+                case let .use(_, r):
+                    rank = r
+                    cause = .ranking(rank: r)
+                case let .rule(_, id):
+                    rank = -1
+                    cause = .rule(summary: rules().first { $0.id == id }?.condition.summary ?? "a rule")
+                default:
+                    rank = priorities()[change.role].count
+                    cause = .fallback
                 }
                 expected[change.role] = change.uid
                 let succeeded = (try? audio.setDefault(change.role, to: change.uid)) != nil
                 if !succeeded { expected[change.role] = nil }
-                return Action(role: change.role, uid: change.uid, rank: rank, succeeded: succeeded)
+                return Action(role: change.role, uid: change.uid, rank: rank, succeeded: succeeded, cause: cause)
             }
         if !actions.isEmpty {
             lastActions = actions
@@ -206,6 +251,7 @@ public final class AutoSwitcher {
         guard recent.count < flipFlop.maxCorrections else {
             backedOff[role] = time.addingTimeInterval(flipFlop.backOff)
             corrections[role] = nil
+            onBackOff?(role, time.addingTimeInterval(flipFlop.backOff))
             // Try again once the back-off ends, as the menu promises.
             Task { [weak self, backOff = flipFlop.backOff] in
                 try? await Task.sleep(for: .seconds(backOff))
@@ -231,12 +277,17 @@ public final class AutoSwitcher {
             known = new
             let settling = pending != nil
             for role in changed {
-                if let uid = new[role], expected[role] == uid {
+                guard let uid = new[role] else { continue }
+                if expected[role] == uid {
                     expected[role] = nil // Steadio's own switch
                 } else if settling {
                     // macOS still moving things after a device change.
-                } else if let uid = new[role], !priorities()[role].isEmpty || rules().contains(where: { $0[role] != nil }) {
+                    onObserve?(Sighting(role: role, uid: uid, source: .macOS))
+                } else if !priorities()[role].isEmpty || rules().contains(where: { $0[role] != nil }) {
                     manualPicks[role] = uid
+                    onObserve?(Sighting(role: role, uid: uid, source: .you))
+                } else {
+                    onObserve?(Sighting(role: role, uid: uid, source: .unknown))
                 }
             }
             // Wait for macOS to finish before correcting it.

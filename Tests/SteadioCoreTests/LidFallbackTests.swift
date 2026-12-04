@@ -80,7 +80,7 @@ import Testing
         #expect(switcher.applyNow().isEmpty) // lid open: all good
         switcher.unavailable = { [closedLid] in closedLid }
         let actions = switcher.applyNow()
-        #expect(actions == [.init(role: .input, uid: Fixtures.airPodsIn.uid, rank: 1, succeeded: true)])
+        #expect(actions == [.init(role: .input, uid: Fixtures.airPodsIn.uid, rank: 1, succeeded: true, cause: .fallback)])
         #expect(try system.defaults().input == Fixtures.airPodsIn.uid)
         // Lid opens: back to the MacBook mic.
         switcher.unavailable = { [] }

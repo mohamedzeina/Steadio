@@ -3,7 +3,7 @@ import Observation
 import SteadioCore
 
 enum SettingsTab: Hashable {
-    case general, devices, rules, about
+    case general, devices, rules, activity, about
 }
 
 /// Everything the app shares between the menu and Settings, and the
@@ -44,6 +44,9 @@ final class AppState {
     /// while the lid is closed.
     var unavailable: Set<String> { lidClosed ? Lid.unavailableWhenClosed(menu.devices) : [] }
 
+    /// Recent switches and who made them (S-63).
+    private(set) var activity = ActivityLog()
+
     /// Running apps and connected displays, for rules (M5).
     let ruleContext = RuleContextMonitor()
 
@@ -68,6 +71,23 @@ final class AppState {
         switcher.unavailable = { [weak self] in self?.unavailable ?? [] }
         switcher.ignored = { [weak self] in self?.settings.ignored ?? Priorities() }
         switcher.rules = { [weak self] in self?.settings.rules ?? [] }
+        switcher.onApply = { [weak self] actions in
+            guard let self else { return }
+            for action in actions {
+                log(action.role, action.uid, action.succeeded ? .steadio(action.cause) : .failed(action.cause))
+            }
+        }
+        switcher.onObserve = { [weak self] sighting in
+            let kind: ActivityLog.Entry.Kind = switch sighting.source {
+            case .macOS: .macOS
+            case .you: .you
+            case .unknown: .unknown
+            }
+            self?.log(sighting.role, sighting.uid, kind)
+        }
+        switcher.onBackOff = { [weak self] role, until in
+            self?.log(role, nil, .backedOff(until: until))
+        }
         switcher.context = { [weak self] in self?.ruleContext.context ?? RuleContext() }
     }
 
@@ -89,6 +109,14 @@ final class AppState {
         resumeTask = nil
         pausedUntil = nil
         switcher.applyNow()
+    }
+
+    private func log(_ role: DefaultRole, _ uid: String?, _ kind: ActivityLog.Entry.Kind) {
+        activity.add(.init(date: .now, role: role, deviceName: uid.map(name(of:)) ?? "", kind: kind))
+    }
+
+    func clearActivity() {
+        activity.clear()
     }
 
     /// A device's name, connected or last seen; the UID as a last resort.

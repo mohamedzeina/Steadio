@@ -17,6 +17,9 @@ struct SettingsView: View {
             RulesTab(state: state)
                 .tabItem { Label("Rules", systemImage: "list.bullet.rectangle") }
                 .tag(SettingsTab.rules)
+            ActivityTab(state: state)
+                .tabItem { Label("Activity", systemImage: "clock.arrow.circlepath") }
+                .tag(SettingsTab.activity)
             AboutTab()
                 .tabItem { Label("About", systemImage: "info.circle") }
                 .tag(SettingsTab.about)
