@@ -348,17 +348,19 @@ private struct PauseRow: View {
     }
 }
 
-/// A small accent-tinted capsule for an action on a card.
+/// A small filled accent capsule for an action on a card.
 private struct PillButtonStyle: ButtonStyle {
     @State private var hovering = false
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.caption.weight(.semibold))
-            .foregroundStyle(.tint)
-            .padding(.horizontal, 9)
+            .foregroundStyle(.white)
+            .padding(.horizontal, 10)
             .padding(.vertical, 4)
-            .background(.tint.opacity(configuration.isPressed ? 0.34 : hovering ? 0.26 : 0.2), in: Capsule())
+            // Solid accent: a pale tint was too faint on the glass.
+            .background(Color.accentColor, in: Capsule())
+            .brightness(configuration.isPressed ? -0.12 : hovering ? -0.06 : 0)
             .contentShape(Capsule())
             .onHover { hovering = $0 }
             .animation(.easeOut(duration: 0.12), value: hovering)
