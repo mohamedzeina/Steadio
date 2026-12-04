@@ -208,7 +208,7 @@ struct MenuPanel: View {
 
     private func needsAttention(_ reason: RoleStatus.Reason) -> Bool {
         switch reason {
-        case .differsFromRanking, .noRankedDeviceConnected, .backedOff, .fallback: true
+        case .differsFromRanking, .noRankedDeviceConnected, .backedOff, .fallback, .ruleWants: true
         default: false
         }
     }

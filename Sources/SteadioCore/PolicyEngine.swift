@@ -1,3 +1,5 @@
+import Foundation
+
 /// Ranked device UIDs for each default, most preferred first.
 ///
 /// Disconnected devices stay in the lists: when they come back, they take
@@ -46,10 +48,12 @@ public enum Choice: Sendable, Equatable {
     /// can't either (the built-in mic with the lid closed): use this one
     /// instead, so there's still a working device (S-43).
     case fallback(uid: String)
+    /// A rule applies and wants this device (M5).
+    case rule(uid: String, ruleID: UUID)
 
     public var uid: String? {
         switch self {
-        case let .use(uid, _), let .fallback(uid): uid
+        case let .use(uid, _), let .fallback(uid), let .rule(uid, _): uid
         case .noPriorities, .noRankedDeviceConnected: nil
         }
     }
@@ -91,6 +95,8 @@ public enum PolicyEngine {
     ///     (S-43). They're skipped as if disconnected.
     ///   - ignored: per role, devices never to choose (S-35). Like
     ///     unavailable ones, but only for that role.
+    ///   - rules: checked before the ranking; first match wins (M5).
+    ///   - context: what the rules' conditions are checked against.
     ///   - current: the defaults now. When one of them is unavailable or
     ///     ignored and nothing ranked can take over, the plan falls back
     ///     to another connected device rather than leave it in use.
@@ -99,9 +105,17 @@ public enum PolicyEngine {
         priorities: Priorities,
         unavailable: Set<String> = [],
         ignored: Priorities = Priorities(),
+        rules: [Rule] = [],
+        context: RuleContext = RuleContext(),
         current: DefaultDevices = DefaultDevices()
     ) -> Plan {
         func decide(_ role: DefaultRole) -> Choice {
+            // Rules first. A rule names its device on purpose, so the
+            // ignore list doesn't apply, but a dead device still can't.
+            let present = Set(devices.filter { $0.supports(role.direction) && !unavailable.contains($0.uid) }.map(\.uid))
+            if let match = rules.match(role, context: context, usable: present) {
+                return .rule(uid: match.uid, ruleID: match.rule.id)
+            }
             let blocked = unavailable.union(ignored[role])
             let usable = devices.filter { !blocked.contains($0.uid) }
             let choice = choose(role, devices: usable, ranked: priorities[role])

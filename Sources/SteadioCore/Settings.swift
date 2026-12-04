@@ -21,19 +21,23 @@ public struct Settings: Sendable, Equatable, Codable {
     /// Devices never chosen automatically, per role (S-35). If macOS
     /// switches to one, Steadio moves off it again.
     public var ignored: Priorities
+    /// Checked before the ranking, in order (M5).
+    public var rules: [Rule]
 
     public init(
         priorities: Priorities = Priorities(),
         deviceNames: [String: String] = [:],
         menuBarIcon: MenuBarIconStyle = .steadio,
         autoSwitch: Bool = true,
-        ignored: Priorities = Priorities()
+        ignored: Priorities = Priorities(),
+        rules: [Rule] = []
     ) {
         self.priorities = priorities
         self.deviceNames = deviceNames
         self.menuBarIcon = menuBarIcon
         self.autoSwitch = autoSwitch
         self.ignored = ignored
+        self.rules = rules
     }
 
     /// Settings saved by an older Steadio lack newer keys; those take
@@ -46,6 +50,7 @@ public struct Settings: Sendable, Equatable, Codable {
         menuBarIcon = try container.decodeIfPresent(MenuBarIconStyle.self, forKey: .menuBarIcon) ?? defaults.menuBarIcon
         autoSwitch = try container.decodeIfPresent(Bool.self, forKey: .autoSwitch) ?? defaults.autoSwitch
         ignored = try container.decodeIfPresent(Priorities.self, forKey: .ignored) ?? defaults.ignored
+        rules = try container.decodeIfPresent([Rule].self, forKey: .rules) ?? defaults.rules
     }
 
     /// Never choose `device` for `role` automatically. It leaves the

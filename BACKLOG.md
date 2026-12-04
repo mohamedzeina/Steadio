@@ -108,7 +108,8 @@ The feature most people want: keep a good mic when AirPods connect.
 
 Done when "when Zoom is running, use the headset" works.
 
-- [ ] **S-50 Rule model.** Condition → which device to use; rules take precedence over priorities; first matching rule wins.
+- [x] **S-50 Rule model.** Condition → which device to use; rules take precedence over priorities; first matching rule wins.
+  - `Rule` (condition, optional output and input device), `RuleContext` (running apps, displays). Per role, the first enabled matching rule whose device is connected wins; otherwise the ranking. Rules beat the ignore list but not a dead device or a manual pick. Alerts stay with the ranking. Saved in `Settings.rules`.
 - [ ] **S-51 Condition: app running** (`NSWorkspace` launch/quit notifications).
 - [ ] **S-52 Condition: display connected** (e.g. at the desk → desk speakers).
 - [ ] **S-53 Rule editor UI.**

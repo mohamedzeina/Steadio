@@ -29,6 +29,7 @@ public final class AutoSwitcher {
     public struct Action: Sendable, Equatable {
         public let role: DefaultRole
         public let uid: String
+        /// Position in the ranking; -1 when a rule chose the device.
         public let rank: Int
         public let succeeded: Bool
     }
@@ -58,6 +59,10 @@ public final class AutoSwitcher {
     @ObservationIgnored public var unavailable: () -> Set<String> = { [] }
     /// Devices never to choose, per role (S-35). Read at apply time.
     @ObservationIgnored public var ignored: () -> Priorities = { Priorities() }
+    /// Rules, checked before the ranking, and what they're checked
+    /// against (M5). Read at apply time.
+    @ObservationIgnored public var rules: () -> [Rule] = { [] }
+    @ObservationIgnored public var context: () -> RuleContext = { RuleContext() }
 
     @ObservationIgnored private let audio: any AudioSystem
     @ObservationIgnored private let priorities: () -> Priorities
@@ -142,6 +147,13 @@ public final class AutoSwitcher {
         }
     }
 
+    /// Something the rules look at changed (an app launched or quit, a
+    /// display came or went): apply straight away. Nothing else is
+    /// moving, so there's no need to wait.
+    public func contextChanged() {
+        applyNow()
+    }
+
     /// Forget a manual pick, so the ranking applies again. Nil: all roles.
     public func clearManualPick(_ role: DefaultRole? = nil) {
         if let role { manualPicks[role] = nil } else { manualPicks = [:] }
@@ -158,7 +170,8 @@ public final class AutoSwitcher {
         guard let devices = try? audio.devices(), let current = try? audio.defaults() else { return [] }
         known = current
         let plan = PolicyEngine.plan(devices: devices, priorities: priorities(),
-                                     unavailable: unavailable(), ignored: ignored(), current: current)
+                                     unavailable: unavailable(), ignored: ignored(),
+                                     rules: rules(), context: context(), current: current)
         // Back-offs that have run out are forgotten.
         backedOff = backedOff.filter { $0.value > now() }
         let actions = plan.changes(from: current)
@@ -166,9 +179,11 @@ public final class AutoSwitcher {
             .filter { allowCorrection(of: $0.role) }
             .map { change in
                 let rank: Int
-                // A fallback is ranked below everything you ranked.
+                // A fallback is ranked below everything you ranked; a
+                // rule above it.
                 switch plan[change.role] {
                 case let .use(_, r): rank = r
+                case .rule: rank = -1
                 default: rank = priorities()[change.role].count
                 }
                 expected[change.role] = change.uid
@@ -220,7 +235,7 @@ public final class AutoSwitcher {
                     expected[role] = nil // Steadio's own switch
                 } else if settling {
                     // macOS still moving things after a device change.
-                } else if let uid = new[role], !priorities()[role].isEmpty {
+                } else if let uid = new[role], !priorities()[role].isEmpty || rules().contains(where: { $0[role] != nil }) {
                     manualPicks[role] = uid
                 }
             }

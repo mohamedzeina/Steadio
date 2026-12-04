@@ -26,6 +26,11 @@ public struct RoleStatus: Sendable, Equatable {
         /// The device in use is a stand-in: your ranked devices, and the
         /// one in use before, can't be used right now (lid closed, S-43).
         case fallback
+        /// A rule chose this device; `summary` is its condition, like
+        /// "Zoom is running" (M5).
+        case rule(summary: String)
+        /// A rule applies but another device is in use for now.
+        case ruleWants(preferred: String, summary: String)
     }
 
     /// Name of the device in use, nil if there's none.
@@ -45,6 +50,8 @@ public struct RoleStatus: Sendable, Equatable {
             "Something keeps switching this · retrying at \(until.formatted(date: .omitted, time: .shortened))"
         case .off: "Automatic switching is off"
         case .fallback: "Stand-in · your ranked devices can't be used"
+        case let .rule(summary): "Rule · \(summary)"
+        case let .ruleWants(preferred, summary): "\(summary) · rule wants \(preferred)"
         }
     }
 
@@ -63,7 +70,9 @@ public struct RoleStatus: Sendable, Equatable {
         manualPick: String? = nil,
         backedOffUntil: Date? = nil,
         unavailable: Set<String> = [],
-        ignored: [String] = []
+        ignored: [String] = [],
+        rules: [Rule] = [],
+        context: RuleContext = RuleContext()
     ) {
         let current = defaults[role]
         deviceName = current.map { uid in devices.first { $0.uid == uid }?.name ?? uid }
@@ -83,11 +92,19 @@ public struct RoleStatus: Sendable, Equatable {
             reason = .manualPick
             return
         }
+        let present = Set(devices.filter { $0.supports(role.direction) && !unavailable.contains($0.uid) }.map(\.uid))
+        if let match = rules.match(role, context: context, usable: present) {
+            let summary = match.rule.condition.summary
+            reason = match.uid == current
+                ? .rule(summary: summary)
+                : .ruleWants(preferred: devices.first { $0.uid == match.uid }?.name ?? match.uid, summary: summary)
+            return
+        }
         let usable = devices.filter { !unavailable.contains($0.uid) && !ignored.contains($0.uid) }
         switch PolicyEngine.choose(role, devices: usable, ranked: priorities[role]) {
         case .noPriorities:
             reason = .macOSChoice
-        case .noRankedDeviceConnected, .fallback:
+        case .noRankedDeviceConnected, .fallback, .rule:
             // With the lid closed the built-in mic is still connected,
             // just not usable; say so rather than "not connected".
             let rankedButUnavailable = priorities[role].contains(where: unavailable.contains)
