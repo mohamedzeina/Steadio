@@ -1,0 +1,122 @@
+# Steadio backlog
+
+The plan for building Steadio, from first CoreAudio call to a public release. Each milestone ends with something usable. Items have IDs (`S-12`) so commits and issues can refer to them.
+
+Status: `[ ]` to do · `[~]` in progress · `[x]` done
+
+## Now / next / later
+
+- **Now:** M0 foundation and M1 device layer. Both can start before Xcode is installed: the core library and the `steadio` command-line tool build with the Command Line Tools.
+- **Next:** M2 menu bar MVP (needs Xcode), then M3 priorities.
+- **Later:** M4 mic pinning, M5 rules, M6 polish, M7 release.
+
+## Scope
+
+**In scope:** choosing which input and output devices macOS uses, automatically, and keeping them that way.
+
+**Out of scope:**
+- Per-app audio routing ("Spotify to speakers, Zoom to headset"). That needs a virtual audio driver, like SoundSource uses, which is a different and much bigger project.
+- Volume boosting, EQ and audio effects.
+- iPhone or iPad versions.
+
+## Architecture
+
+```
+SteadioApp (SwiftUI MenuBarExtra)     steadio (command-line tool)
+            \                            /
+             SteadioCore (Swift package)
+             ├── Models: Device, Direction, Priorities, Rules
+             ├── PolicyEngine: devices + settings → desired defaults   (pure, fully tested)
+             └── AudioSystem protocol
+                   ├── CoreAudioSystem: real CoreAudio
+                   └── FakeAudioSystem: for tests
+```
+
+The policy engine never touches CoreAudio. It takes "these devices are connected, these are the settings" and returns "these should be the defaults". That keeps the hard logic testable without real hardware.
+
+## Known risks
+
+These shape the plan. Each has an item below.
+
+- **Fighting macOS.** When AirPods connect, macOS switches to them. If Steadio switches back, and something switches again, the two can flip-flop. Steadio needs debouncing and a limit on how often it reverts (S-41).
+- **Telling automatic changes from the user's own.** If you pick a device yourself in Control Center, Steadio should respect it, not undo it. CoreAudio doesn't say who made a change, so this needs a heuristic, such as "a change within a few seconds of a device connecting is automatic" (S-34). This needs a spike before it's built.
+- **Device identity.** CoreAudio device IDs change between reboots and reconnects. Settings must be keyed by the device's UID (`kAudioDevicePropertyDeviceUID`) (S-10).
+- **Virtual and aggregate devices.** Zoom, Teams, BlackHole and Loopback add virtual devices. They should be listed separately or hideable, so priorities aren't cluttered (S-10).
+- **Wi-Fi rules need Location permission.** Since macOS 14, reading the Wi-Fi network name requires Location Services. Wi-Fi rules are a stretch goal for that reason (S-54).
+- **Distribution costs money.** Notarized apps that open without warnings need the Apple Developer Program ($99/year). The free path is unsigned GitHub releases, which users must open with right-click → Open. Decide in S-70.
+
+## M0 Foundation
+
+- [ ] **S-01 Install Xcode** (Mohamed). Free from the Mac App Store. Needed for tests (Swift Testing isn't in the Command Line Tools), the app target, signing and Instruments.
+- [ ] **S-02 Package layout.** `Package.swift` with the `SteadioCore` library and the `steadio` executable; `swift build` works with the Command Line Tools.
+- [ ] **S-03 CI.** GitHub Actions on a macOS runner (free for public repos): build and test on every push and pull request.
+- [ ] **S-04 App target.** Xcode project with a menu-bar-only app (`MenuBarExtra`, no Dock icon) that depends on `SteadioCore`.
+
+## M1 Device layer (CoreAudio)
+
+Done when `steadio watch` shows devices connecting and disconnecting live, and `steadio set` changes the defaults.
+
+- [ ] **S-10 List devices.** Name, UID, input/output, channel counts, transport type (built-in, USB, Bluetooth, HDMI/DisplayPort, AirPlay, virtual, aggregate). Accept: `steadio list` matches what Sound settings shows, plus transport.
+- [ ] **S-11 Read the current defaults** for output, input and system sounds (alerts).
+- [ ] **S-12 Set the defaults.** Accept: `steadio set output <name or UID>` switches output and Sound settings reflects it.
+- [ ] **S-13 Watch for changes.** Device list changes and default-device changes as an `AsyncStream`, built on CoreAudio property listeners. Accept: `steadio watch` prints connect/disconnect and default changes within a second.
+- [ ] **S-14 `AudioSystem` protocol and fake.** Everything above sits behind a protocol, with a fake implementation for tests.
+- [ ] **S-15 Tests** for the device mapping and the fake (after S-01).
+
+## M2 Menu bar MVP
+
+Done when Steadio can replace the Sound menu for everyday switching.
+
+- [ ] **S-20 Device menu.** Outputs and inputs listed with the current one checked; click to switch.
+- [ ] **S-21 Menu bar icon** that reflects the current output (speaker, headphones, AirPods, display).
+- [ ] **S-22 Launch at login** with `SMAppService`.
+- [ ] **S-23 Settings window** skeleton (General, Devices, Rules, About).
+
+## M3 Device priority
+
+Done when unplugging and replugging devices always lands on your top-ranked available device.
+
+- [ ] **S-30 Priority lists.** Ranked device UIDs for output and for input, saved between launches; disconnected devices stay in the list, shown as offline.
+- [ ] **S-31 Policy engine.** Pure function: connected devices + priorities → desired defaults. Fully unit tested, including empty lists, unknown devices and ties.
+- [ ] **S-32 Apply automatically** on device connect/disconnect, wake from sleep and launch, debounced so a burst of changes applies once.
+- [ ] **S-33 Drag-to-reorder UI** in Settings → Devices.
+- [ ] **S-34 Respect manual choices.** Spike first: can a change made by the user be told apart from one macOS makes? Then implement "your manual pick wins until that device disconnects".
+- [ ] **S-35 Ignore list** for devices that should never be chosen automatically (e.g. a monitor's speakers).
+
+## M4 Mic pinning
+
+The feature most people want: keep a good mic when AirPods connect.
+
+- [ ] **S-40 Pin the input.** When macOS switches the input to a Bluetooth headset, switch it back to the pinned mic.
+- [ ] **S-41 Flip-flop guard.** Stop reverting after N times in a minute, back off, and say so in the menu instead of fighting forever. Tested with the fake audio system.
+- [ ] **S-42 Explain the benefit** in the UI: keeping the AirPods mic off keeps AirPods in high-quality playback mode, since using their mic drops playback to low-quality call audio.
+- [ ] **S-43 Fallback.** Allow the headset mic when no other mic is available (e.g. the laptop lid is closed).
+
+## M5 Rules
+
+Done when "when Zoom is running, use the headset" works.
+
+- [ ] **S-50 Rule model.** Condition → which device to use; rules take precedence over priorities; first matching rule wins.
+- [ ] **S-51 Condition: app running** (`NSWorkspace` launch/quit notifications).
+- [ ] **S-52 Condition: display connected** (e.g. at the desk → desk speakers).
+- [ ] **S-53 Rule editor UI.**
+- [ ] **S-54 Condition: Wi-Fi network** (stretch; needs Location permission).
+- [ ] **S-55 "Why this device?"** The menu says which rule or priority chose the current device. Builds trust and makes bugs easy to report.
+
+## M6 Polish
+
+- [ ] **S-60 Optional notifications** when Steadio switches a device.
+- [ ] **S-61 Keyboard shortcut** to cycle outputs.
+- [ ] **S-62 First-run onboarding:** pick your main output and mic in under a minute.
+- [ ] **S-63 Diagnostics:** a log of recent switches and why, exportable for bug reports.
+- [ ] **S-64 Accessibility:** VoiceOver labels and full keyboard navigation.
+- [ ] **S-65 Spotlight and Shortcuts actions** with App Intents ("Switch output to headphones").
+
+## M7 Release
+
+- [ ] **S-70 Distribution decision:** paid Developer ID with notarization, or free unsigned releases.
+- [ ] **S-71 Signed DMG** and GitHub Releases.
+- [ ] **S-72 Auto-updates** with Sparkle.
+- [ ] **S-73 README:** demo GIF, install steps, how it compares with Audio Lock, Glued and AirMate.
+- [ ] **S-74 Homebrew cask** (check Homebrew's current signing requirements first).
+- [ ] **S-75 Launch:** r/macapps post and Show HN, plus a short write-up on taming CoreAudio from Swift.
