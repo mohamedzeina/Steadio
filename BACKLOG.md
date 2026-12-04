@@ -6,8 +6,9 @@ Status: `[ ]` to do · `[~]` in progress · `[x]` done
 
 ## Now / next / later
 
-- **Now:** M0 foundation and M1 device layer. Both can start before Xcode is installed: the core library and the `steadio` command-line tool build with the Command Line Tools.
-- **Next:** M2 menu bar MVP (needs Xcode), then M3 priorities.
+- **Now:** M1 device layer is done apart from a manual check (S-13) and tests (S-15, needs Xcode). Next up without Xcode: S-31 policy engine.
+- **Blocked on Xcode (S-01):** tests (S-15), CI (S-03), the app target (S-04) and M2 menu bar MVP.
+- **Next:** M2 menu bar MVP, then M3 priorities.
 - **Later:** M4 mic pinning, M5 rules, M6 polish, M7 release.
 
 ## Scope
