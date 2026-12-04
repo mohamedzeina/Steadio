@@ -78,7 +78,8 @@ final class AppState {
     /// The menu's status line for `role`.
     func status(_ role: DefaultRole) -> RoleStatus {
         RoleStatus(role, devices: menu.devices, defaults: menu.defaults, priorities: settings.priorities,
-                   paused: isPaused, enabled: settings.autoSwitch, manualPick: manualPicks[role])
+                   paused: isPaused, enabled: settings.autoSwitch, manualPick: manualPicks[role],
+                   backedOffUntil: switcher.isBackedOff(role) ? switcher.backedOff[role] : nil)
     }
 
     /// Start listening. Safe to call more than once.
@@ -107,6 +108,11 @@ final class AppState {
 
     /// Devices picked by hand, which win over the ranking (S-34).
     var manualPicks: [DefaultRole: String] { switcher.manualPicks }
+
+    /// Start correcting `role` again after the flip-flop guard stopped.
+    func retry(_ role: DefaultRole) {
+        switcher.retry(role)
+    }
 
     /// Drop the manual pick for `role` and go back to the ranking.
     func useRanking(for role: DefaultRole) {

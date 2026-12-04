@@ -1,3 +1,5 @@
+import Foundation
+
 /// What the menu says about one default: which device is in use and why
 /// (S-55 in its first form).
 public struct RoleStatus: Sendable, Equatable {
@@ -16,6 +18,9 @@ public struct RoleStatus: Sendable, Equatable {
         /// You picked this device by hand; it wins over the ranking until
         /// it disconnects.
         case manualPick
+        /// Something kept switching this back, so Steadio stopped
+        /// correcting it until `until` (S-41).
+        case backedOff(until: Date)
         /// Automatic switching is turned off in Settings.
         case off
     }
@@ -33,6 +38,8 @@ public struct RoleStatus: Sendable, Equatable {
         case let .differsFromRanking(preferred): "Your #1 available is \(preferred)"
         case .paused: "Steadio is paused"
         case .manualPick: "Your pick · ranking resumes when it disconnects"
+        case let .backedOff(until):
+            "Something keeps switching this · retrying at \(until.formatted(date: .omitted, time: .shortened))"
         case .off: "Automatic switching is off"
         }
     }
@@ -49,7 +56,8 @@ public struct RoleStatus: Sendable, Equatable {
         priorities: Priorities,
         paused: Bool,
         enabled: Bool = true,
-        manualPick: String? = nil
+        manualPick: String? = nil,
+        backedOffUntil: Date? = nil
     ) {
         let current = defaults[role]
         deviceName = current.map { uid in devices.first { $0.uid == uid }?.name ?? uid }
@@ -59,6 +67,10 @@ public struct RoleStatus: Sendable, Equatable {
         }
         if paused {
             reason = .paused
+            return
+        }
+        if let backedOffUntil {
+            reason = .backedOff(until: backedOffUntil)
             return
         }
         if let manualPick, manualPick == current {

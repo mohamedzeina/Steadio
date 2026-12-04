@@ -128,9 +128,9 @@ struct MenuPanel: View {
             .help(isExpanded ? "Hide devices" : "Switch \(role == .input ? "input" : "output") by hand")
         }
 
-        if status.reason == .manualPick {
+        if let action = rowAction(for: status.reason, role: role) {
             HStack {
-                Button("Use My Ranking") { state.useRanking(for: role) }
+                Button(action.title, action: action.run)
                     .controlSize(.small)
                     .modernButtonStyle()
                 Spacer()
@@ -176,9 +176,18 @@ struct MenuPanel: View {
         return levels
     }
 
+    /// A button under the card when there's something to undo.
+    private func rowAction(for reason: RoleStatus.Reason, role: DefaultRole) -> (title: String, run: () -> Void)? {
+        switch reason {
+        case .manualPick: ("Use My Ranking", { state.useRanking(for: role) })
+        case .backedOff: ("Try Again", { state.retry(role) })
+        default: nil
+        }
+    }
+
     private func detailColor(_ reason: RoleStatus.Reason) -> Color {
         switch reason {
-        case .differsFromRanking, .noRankedDeviceConnected: .orange
+        case .differsFromRanking, .noRankedDeviceConnected, .backedOff: .orange
         default: .secondary
         }
     }

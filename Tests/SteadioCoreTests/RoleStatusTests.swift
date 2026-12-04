@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 @testable import SteadioCore
 
@@ -59,6 +60,14 @@ import Testing
                            priorities: Priorities(input: [Fixtures.mic.uid]), paused: false,
                            manualPick: Fixtures.airPodsIn.uid)
         #expect(s.reason == .manualPick)
+    }
+
+    @Test func backedOffSaysWhenItRetries() {
+        let until = Date(timeIntervalSinceReferenceDate: 3600)
+        let s = RoleStatus(.input, devices: devices, defaults: DefaultDevices(input: Fixtures.airPodsIn.uid),
+                           priorities: Priorities(input: [Fixtures.mic.uid]), paused: false, backedOffUntil: until)
+        #expect(s.reason == .backedOff(until: until))
+        #expect(s.detail.hasPrefix("Something keeps switching this"))
     }
 
     @Test func noDeviceInUse() {

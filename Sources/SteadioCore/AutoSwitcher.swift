@@ -19,6 +19,9 @@ import Observation
 /// - any other change is the user's (Sound menu, Control Center, another
 ///   app). It becomes a manual pick that wins over the ranking until that
 ///   device disconnects or `clearManualPick` is called.
+///
+/// If something keeps undoing its corrections, it stops correcting that
+/// role for a while rather than fighting forever (`Guard`, S-41).
 @MainActor
 @Observable
 public final class AutoSwitcher {
@@ -33,6 +36,19 @@ public final class AutoSwitcher {
     public private(set) var lastActions: [Action] = []
     /// Devices picked by hand, by role; they win over the ranking.
     public private(set) var manualPicks: [DefaultRole: String] = [:]
+    /// Roles Steadio has stopped correcting, and until when, because
+    /// something keeps switching them back (S-41).
+    public private(set) var backedOff: [DefaultRole: Date] = [:]
+
+    /// Flip-flop guard: more than `maxCorrections` corrections of one role
+    /// within `correctionWindow` means something is fighting back, so stop
+    /// correcting that role for `backOff`.
+    public struct Guard: Sendable {
+        public var maxCorrections = 3
+        public var correctionWindow: TimeInterval = 60
+        public var backOff: TimeInterval = 5 * 60
+        public init() {}
+    }
 
     @ObservationIgnored public var onApply: (([Action]) -> Void)?
     /// While true, nothing is switched. Read at apply time.
@@ -48,14 +64,45 @@ public final class AutoSwitcher {
     /// Switches Steadio just asked for, so their echo isn't taken as the
     /// user's.
     @ObservationIgnored private var expected: [DefaultRole: String] = [:]
+    @ObservationIgnored private let flipFlop: Guard
+    @ObservationIgnored private let now: () -> Date
+    /// When each role was corrected; pruned to the guard's window on use.
+    @ObservationIgnored private var corrections: [DefaultRole: [Date]] = [:]
 
     /// - Parameters:
     ///   - priorities: read at apply time, so edits take effect next time.
     ///   - settle: how long things must be quiet before applying.
-    public init(audio: any AudioSystem, settle: Duration = .milliseconds(1500), priorities: @escaping () -> Priorities) {
+    ///   - flipFlop: when to stop correcting a role that keeps flipping.
+    ///   - now: the clock, replaceable in tests.
+    public init(
+        audio: any AudioSystem,
+        settle: Duration = .milliseconds(1500),
+        flipFlop: Guard = Guard(),
+        now: @escaping () -> Date = Date.init,
+        priorities: @escaping () -> Priorities
+    ) {
         self.audio = audio
         self.settle = settle
+        self.flipFlop = flipFlop
+        self.now = now
         self.priorities = priorities
+    }
+
+    /// Whether Steadio has stopped correcting `role` for now.
+    public func isBackedOff(_ role: DefaultRole) -> Bool {
+        backedOff[role].map { $0 > now() } ?? false
+    }
+
+    /// Start correcting `role` again (or every role) and apply now.
+    public func retry(_ role: DefaultRole? = nil) {
+        if let role {
+            backedOff[role] = nil
+            corrections[role] = nil
+        } else {
+            backedOff = [:]
+            corrections = [:]
+        }
+        applyNow()
     }
 
     /// Follow device changes until `stop()`, and apply once things settle
@@ -106,8 +153,11 @@ public final class AutoSwitcher {
         guard let devices = try? audio.devices(), let current = try? audio.defaults() else { return [] }
         known = current
         let plan = PolicyEngine.plan(devices: devices, priorities: priorities())
+        // Back-offs that have run out are forgotten.
+        backedOff = backedOff.filter { $0.value > now() }
         let actions = plan.changes(from: current)
-            .filter { manualPicks[$0.role] == nil }
+            .filter { manualPicks[$0.role] == nil && !isBackedOff($0.role) }
+            .filter { allowCorrection(of: $0.role) }
             .map { change in
                 let rank: Int
                 if case let .use(_, r) = plan[change.role] { rank = r } else { rank = 0 }
@@ -121,6 +171,26 @@ public final class AutoSwitcher {
             onApply?(actions)
         }
         return actions
+    }
+
+    /// Count a correction of `role`; false if it would be one too many,
+    /// which starts the back-off instead.
+    private func allowCorrection(of role: DefaultRole) -> Bool {
+        let time = now()
+        var recent = (corrections[role] ?? []).filter { time.timeIntervalSince($0) < flipFlop.correctionWindow }
+        guard recent.count < flipFlop.maxCorrections else {
+            backedOff[role] = time.addingTimeInterval(flipFlop.backOff)
+            corrections[role] = nil
+            // Try again once the back-off ends, as the menu promises.
+            Task { [weak self, backOff = flipFlop.backOff] in
+                try? await Task.sleep(for: .seconds(backOff))
+                self?.applyNow()
+            }
+            return false
+        }
+        recent.append(time)
+        corrections[role] = recent
+        return true
     }
 
     func handle(_ event: AudioSystemEvent) {
