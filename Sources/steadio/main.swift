@@ -10,6 +10,8 @@ let usage = """
       steadio set <role> <device>
                                Make a device the default. <role> is output, input
                                or alerts; <device> is a name, part of one, or a UID
+      steadio watch            Print devices connecting and defaults changing,
+                               live, until Ctrl-C
       steadio help             Show this help
     """
 
@@ -25,6 +27,8 @@ do {
         try showDefaults()
     case "set":
         try set(arguments)
+    case "watch":
+        try await watch()
     case "help", "-h", "--help":
         print(usage)
     default:
@@ -92,6 +96,45 @@ func set(_ arguments: [String]) throws {
         }
         fail("\(error)")
     }
+}
+
+func watch() async throws {
+    var devices = try audio.devices()
+    var current = try audio.defaults()
+    // Every name seen this session, so a device that just disconnected
+    // still shows by name in the default change that follows.
+    var names = Dictionary(devices.map { ($0.uid, $0.name) }, uniquingKeysWith: { first, _ in first })
+    func name(_ uid: String?) -> String { uid.map { names[$0] ?? $0 } ?? "(none)" }
+
+    print("Watching audio devices. Press Ctrl-C to stop.")
+    print("output: \(name(current.output)) · input: \(name(current.input)) · alerts: \(name(current.systemOutput))\n")
+
+    for await event in audio.events() {
+        let time = Date().formatted(date: .omitted, time: .standard)
+        switch event {
+        case let .devicesChanged(new):
+            let oldUIDs = Set(devices.map(\.uid))
+            let newUIDs = Set(new.map(\.uid))
+            for device in new where !oldUIDs.contains(device.uid) {
+                print("\(time)  + connected     \(device.name) (\(device.transport.label), \(directions(device)))")
+            }
+            for device in devices where !newUIDs.contains(device.uid) {
+                print("\(time)  - disconnected  \(device.name) (\(device.transport.label), \(directions(device)))")
+            }
+            devices = new
+            for device in new { names[device.uid] = device.name }
+        case let .defaultsChanged(new):
+            for role in DefaultRole.allCases where new[role] != current[role] {
+                print("\(time)  ~ \(role.label.padding(toLength: 12, withPad: " ", startingAt: 0))\(name(current[role])) → \(name(new[role]))")
+            }
+            current = new
+        }
+        fflush(stdout)
+    }
+}
+
+func directions(_ device: AudioDevice) -> String {
+    Direction.allCases.filter { device.supports($0) }.map(\.rawValue).joined(separator: " + ")
 }
 
 /// Which of `among` the device is currently the default for, e.g. "output, alerts".

@@ -60,7 +60,8 @@ Done when `steadio watch` shows devices connecting and disconnecting live, and `
   - *Finding:* on macOS 26, Bluetooth headsets show up as **two devices**, `<address>:output` and `<address>:input`, each with its own UID. "The AirPods" in the UI therefore maps to two UIDs, and mic pinning (M4) only has to manage the `:input` one. An iPhone also appears as a mic through Continuity.
 - [x] **S-11 Read the current defaults** for output, input and system sounds (alerts).
 - [x] **S-12 Set the defaults.** Accept: `steadio set output <name or UID>` switches output and Sound settings reflects it.
-- [ ] **S-13 Watch for changes.** Device list changes and default-device changes as an `AsyncStream`, built on CoreAudio property listeners. Accept: `steadio watch` prints connect/disconnect and default changes within a second.
+- [~] **S-13 Watch for changes.** Device list changes and default-device changes as an `AsyncStream`, built on CoreAudio property listeners. Accept: `steadio watch` prints connect/disconnect and default changes within a second.
+  - *Status:* default changes verified live. Connect/disconnect still needs a manual check with a real device (put AirPods in their case and take them out while `steadio watch` runs).
 - [x] **S-14 `AudioSystem` protocol and fake.** Everything above sits behind a protocol, with a fake implementation for tests.
 - [ ] **S-15 Tests** for the device mapping and the fake (after S-01).
 
