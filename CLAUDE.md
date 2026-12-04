@@ -4,13 +4,13 @@ Steadio is a macOS menu bar app that keeps audio devices where the user wants th
 
 ## Where we left off (2026-12-04)
 
-- **Done:** M1 device layer, apart from the items below. `steadio list`, `defaults`, `set` and `watch` work against real CoreAudio.
+- **Done:** M1 device layer, apart from the items below. `steadio list`, `defaults`, `set` and `watch` work against real CoreAudio. S-31 policy engine written, with tests. S-24 logo and app icon in `Design/`.
 - **Waiting on Mohamed:**
-  - Updating macOS, then installing Xcode (S-01). Until then only the Command Line Tools are available: `swift build` works, but `swift test` doesn't (no `Testing` or XCTest module).
+  - Xcode 27.2 is installed, but its license isn't accepted: run `sudo xcodebuild -license accept`. Until then Xcode's `swift` refuses to run; build with `DEVELOPER_DIR=/Library/Developer/CommandLineTools swift build`. The CLT's `Testing.framework` is incomplete (no `lib_TestingInterop.dylib`), so `swift test` needs Xcode.
   - Manual check of S-13: run `.build/debug/steadio watch`, put the AirPods in their case and take them out, and confirm `+ connected` / `- disconnected` lines appear. Then tick S-13.
 - **Next for Claude:**
-  1. S-31 policy engine: pure logic (connected devices + priorities → desired defaults). Can be written now; its tests wait for Xcode.
-  2. Once Xcode is installed: S-15 tests (turn the fake-audio-system checks into Swift Testing tests), S-03 CI, S-04 app target, then M2.
+  1. Once the license is accepted: run `swift test`, fix anything red, tick S-31. Then S-15 (tests for device matching and the fake), S-03 CI, S-04 app target (use `Design/AppIcon.iconset`), then M2.
+  2. S-30 priority lists (persisting `Priorities`) can be written before that.
 
 ## Working agreements
 
