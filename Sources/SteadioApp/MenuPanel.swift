@@ -85,11 +85,12 @@ struct MenuPanel: View {
             Button { show(.devices, role: role) } label: {
                 HStack(spacing: 10) {
                     if let device {
-                        DeviceTile(device: device, role: role, size: 32)
+                        DeviceTile(device: device, role: role, size: 26, circle: true)
                     } else {
                         Image(systemName: role == .input ? "mic.slash" : "speaker.slash")
-                            .frame(width: 32, height: 32)
-                            .background(.quaternary, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                            .font(.system(size: 13, weight: .medium))
+                            .frame(width: 26, height: 26)
+                            .background(.quaternary, in: Circle())
                     }
                     VStack(alignment: .leading, spacing: 1) {
                         Text(role == .input ? "Input" : "Output")
@@ -132,7 +133,7 @@ struct MenuPanel: View {
                 ForEach(state.menu.hardware(for: role) + state.menu.virtual(for: role)) { device in
                     Button { state.menu.select(device, for: role) } label: {
                         HStack(spacing: 10) {
-                            DeviceTile(device: device, role: role, size: 22)
+                            DeviceTile(device: device, role: role, size: 20, circle: true)
                             Text(device.name).lineLimit(1)
                             Spacer(minLength: 0)
                             if state.menu.isCurrent(device, for: role) {
@@ -146,7 +147,7 @@ struct MenuPanel: View {
                     .buttonStyle(PanelRowStyle(compact: true))
                 }
             }
-            .padding(.leading, 30)
+            .padding(.leading, 24)
             .transition(.opacity.combined(with: .move(edge: .top)))
         }
     }
@@ -226,7 +227,7 @@ private struct SetUpCard: View {
             Image(systemName: "mic.badge.plus")
                 .font(.title2)
                 .foregroundStyle(.tint)
-                .frame(width: 32)
+                .frame(width: 26)
             VStack(alignment: .leading, spacing: 6) {
                 Text("Keep your mic when AirPods connect")
                     .font(.callout.weight(.semibold))

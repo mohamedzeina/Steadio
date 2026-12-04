@@ -7,13 +7,18 @@ struct DeviceTile: View {
     let device: AudioDevice
     let role: DefaultRole
     var size: CGFloat = 28
+    /// Circles in the menu bar panel (like the Sound menu), rounded
+    /// squares in Settings (like System Settings).
+    var circle = false
 
     var body: some View {
         Image(systemName: symbol(for: device, role: role))
             .font(.system(size: size / 2, weight: .medium))
             .foregroundStyle(.white)
             .frame(width: size, height: size)
-            .background(tint.gradient, in: RoundedRectangle(cornerRadius: size / 4, style: .continuous))
+            .background(tint.gradient, in: circle
+                ? AnyShape(Circle())
+                : AnyShape(RoundedRectangle(cornerRadius: size / 4, style: .continuous)))
     }
 
     private var tint: Color {
