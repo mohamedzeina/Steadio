@@ -13,6 +13,24 @@ public final class CoreAudioSystem: Sendable {
             .compactMap { try? device(id: $0) }
     }
 
+    /// The current default output, input and alert-sound devices.
+    public func defaults() throws -> DefaultDevices {
+        var result = DefaultDevices()
+        for role in DefaultRole.allCases {
+            result[role] = try defaultUID(role)
+        }
+        return result
+    }
+
+    private func defaultUID(_ role: DefaultRole) throws -> String? {
+        let id = try readValue(
+            systemObject, role.selector, initial: AudioObjectID(kAudioObjectUnknown),
+            operation: "read the default \(role.rawValue) device"
+        )
+        guard id != kAudioObjectUnknown else { return nil }
+        return try readString(id, kAudioDevicePropertyDeviceUID, operation: "read the default device's UID")
+    }
+
     func device(id: AudioObjectID) throws -> AudioDevice {
         let uid = try readString(id, kAudioDevicePropertyDeviceUID, operation: "read a device's UID")
         let name = (try? readString(id, kAudioObjectPropertyName, operation: "read a device's name")) ?? uid
@@ -49,5 +67,16 @@ extension Transport {
             kAudioDeviceTransportTypeAutoAggregate: .aggregate,
         ]
         self = known[code] ?? .unknown
+    }
+}
+
+extension DefaultRole {
+    /// The system-object property that holds this default.
+    var selector: AudioObjectPropertySelector {
+        switch self {
+        case .output: kAudioHardwarePropertyDefaultOutputDevice
+        case .input: kAudioHardwarePropertyDefaultInputDevice
+        case .systemOutput: kAudioHardwarePropertyDefaultSystemOutputDevice
+        }
     }
 }

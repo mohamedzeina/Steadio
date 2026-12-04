@@ -5,7 +5,8 @@ let usage = """
     steadio \(Steadio.version): inspect and control macOS audio devices
 
     Usage:
-      steadio list [--json]    Show connected audio devices
+      steadio list [--json]    Show connected audio devices; * marks the defaults
+      steadio defaults         Show the current output, input and alert devices
       steadio help             Show this help
     """
 
@@ -17,6 +18,8 @@ do {
     switch command {
     case "list":
         try list(json: arguments.contains("--json"))
+    case "defaults":
+        try showDefaults()
     case "help", "-h", "--help":
         print(usage)
     default:
@@ -35,23 +38,54 @@ func list(json: Bool) throws {
         return
     }
 
+    let current = try audio.defaults()
     let hardware = devices.filter { !$0.transport.isVirtual }
     let virtual = devices.filter { $0.transport.isVirtual }
-    printSection("Outputs", hardware.filter { $0.supports(.output) }, channels: \.outputChannels)
-    printSection("Inputs", hardware.filter { $0.supports(.input) }, channels: \.inputChannels)
+    printSection("Outputs", hardware.filter { $0.supports(.output) }, channels: \.outputChannels) {
+        roles($0, current, among: [.output, .systemOutput])
+    }
+    printSection("Inputs", hardware.filter { $0.supports(.input) }, channels: \.inputChannels) {
+        roles($0, current, among: [.input])
+    }
     if !virtual.isEmpty {
-        printSection("Virtual devices (apps and aggregates)", virtual, channels: { max($0.inputChannels, $0.outputChannels) })
+        printSection("Virtual devices (apps and aggregates)", virtual, channels: { max($0.inputChannels, $0.outputChannels) }) {
+            roles($0, current, among: DefaultRole.allCases)
+        }
     }
 }
 
-func printSection(_ title: String, _ devices: [AudioDevice], channels: (AudioDevice) -> Int) {
+func showDefaults() throws {
+    let devices = try audio.devices()
+    let current = try audio.defaults()
+    for role in DefaultRole.allCases {
+        let label = "\(role.label):".padding(toLength: 8, withPad: " ", startingAt: 0)
+        let uid = current[role]
+        let name = uid.flatMap { uid in devices.first { $0.uid == uid }?.name } ?? uid ?? "(none)"
+        print("\(label) \(name)")
+    }
+}
+
+/// Which of `among` the device is currently the default for, e.g. "output, alerts".
+func roles(_ device: AudioDevice, _ current: DefaultDevices, among: [DefaultRole]) -> String {
+    among.filter { current[$0] == device.uid }.map(\.label).joined(separator: ", ")
+}
+
+func printSection(
+    _ title: String,
+    _ devices: [AudioDevice],
+    channels: (AudioDevice) -> Int,
+    defaultFor: (AudioDevice) -> String
+) {
     print("\(title):")
     if devices.isEmpty { print("  (none)") }
     let nameWidth = min(36, devices.map(\.name.count).max() ?? 0)
     for device in devices {
+        let isDefault = defaultFor(device)
+        let mark = isDefault.isEmpty ? " " : "*"
         let name = device.name.padding(toLength: max(nameWidth, device.name.count), withPad: " ", startingAt: 0)
         let transport = device.transport.label.padding(toLength: 14, withPad: " ", startingAt: 0)
-        print("  \(name)  \(transport)  \(channels(device)) ch   \(device.uid)")
+        let note = isDefault.isEmpty ? "" : "  (default \(isDefault))"
+        print("\(mark) \(name)  \(transport)  \(channels(device)) ch   \(device.uid)\(note)")
     }
     print("")
 }
@@ -78,6 +112,16 @@ extension Transport {
         case .virtual: "virtual"
         case .aggregate: "aggregate"
         case .unknown: "unknown"
+        }
+    }
+}
+
+extension DefaultRole {
+    var label: String {
+        switch self {
+        case .output: "output"
+        case .input: "input"
+        case .systemOutput: "alerts"
         }
     }
 }
