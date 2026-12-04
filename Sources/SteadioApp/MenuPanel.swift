@@ -33,7 +33,7 @@ struct MenuPanel: View {
                 roleRow(.input)
             }
 
-            if isSetUp {
+            if isSetUp && state.settings.autoSwitch {
                 Divider().padding(.horizontal, 4)
                 PauseRow(state: state)
             }
@@ -57,7 +57,8 @@ struct MenuPanel: View {
         HStack(spacing: 8) {
             Text("Steadio").font(.headline)
             Spacer()
-            let (label, color): (String, Color) = state.isPaused ? ("Paused", .orange)
+            let (label, color): (String, Color) = !state.settings.autoSwitch ? ("Off", .secondary)
+                : state.isPaused ? ("Paused", .orange)
                 : isSetUp ? ("Active", .green) : ("Not set up", .secondary)
             HStack(spacing: 5) {
                 Circle().fill(color).frame(width: 7, height: 7)

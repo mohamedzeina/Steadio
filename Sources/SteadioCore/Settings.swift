@@ -16,15 +16,19 @@ public struct Settings: Sendable, Equatable, Codable {
     /// offline can still be shown by name rather than by UID.
     public var deviceNames: [String: String]
     public var menuBarIcon: MenuBarIconStyle
+    /// Off: Steadio keeps your rankings but doesn't act on them.
+    public var autoSwitch: Bool
 
     public init(
         priorities: Priorities = Priorities(),
         deviceNames: [String: String] = [:],
-        menuBarIcon: MenuBarIconStyle = .steadio
+        menuBarIcon: MenuBarIconStyle = .steadio,
+        autoSwitch: Bool = true
     ) {
         self.priorities = priorities
         self.deviceNames = deviceNames
         self.menuBarIcon = menuBarIcon
+        self.autoSwitch = autoSwitch
     }
 
     /// Settings saved by an older Steadio lack newer keys; those take
@@ -35,6 +39,7 @@ public struct Settings: Sendable, Equatable, Codable {
         priorities = try container.decodeIfPresent(Priorities.self, forKey: .priorities) ?? defaults.priorities
         deviceNames = try container.decodeIfPresent([String: String].self, forKey: .deviceNames) ?? defaults.deviceNames
         menuBarIcon = try container.decodeIfPresent(MenuBarIconStyle.self, forKey: .menuBarIcon) ?? defaults.menuBarIcon
+        autoSwitch = try container.decodeIfPresent(Bool.self, forKey: .autoSwitch) ?? defaults.autoSwitch
     }
 
     /// Remember the current names of connected devices.

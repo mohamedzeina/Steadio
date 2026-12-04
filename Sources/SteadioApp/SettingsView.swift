@@ -32,29 +32,78 @@ private struct GeneralTab: View {
     var body: some View {
         Form {
             Section {
-                Picker("Menu bar icon", selection: $state.settings.menuBarIcon) {
-                    Text("Steadio").tag(MenuBarIconStyle.steadio)
-                    Text("Current output").tag(MenuBarIconStyle.currentOutput)
+                SettingRow("Switch automatically", icon: "arrow.triangle.2.circlepath",
+                           detail: "Use your device rankings whenever something connects, disconnects or the Mac wakes.") {
+                    Toggle("", isOn: $state.settings.autoSwitch)
                 }
-            } footer: {
-                Text("\u{201C}Current output\u{201D} pictures the device you\u{2019}re listening on. macOS shows its own icon for AirPods, so the two can look alike.")
-                    .foregroundStyle(.secondary)
-            }
-            Toggle("Open Steadio at login", isOn: Binding(
-                get: { loginItem.isEnabled || loginItem.needsApproval },
-                set: { loginItem.set(enabled: $0) }
-            ))
-            if loginItem.needsApproval {
-                LabeledContent("macOS needs your OK") {
-                    Button("Open Login Items…") { loginItem.openSystemSettings() }
+                SettingRow("Open at login", icon: "power",
+                           detail: "Start Steadio when you log in, so your devices stay put from the start.") {
+                    Toggle("", isOn: Binding(
+                        get: { loginItem.isEnabled || loginItem.needsApproval },
+                        set: { loginItem.set(enabled: $0) }
+                    ))
+                }
+                if loginItem.needsApproval {
+                    SettingRow("macOS needs your OK", icon: "exclamationmark.shield",
+                               detail: "Allow Steadio under Login Items in System Settings.") {
+                        Button("Open Login Items…") { loginItem.openSystemSettings() }
+                    }
+                }
+                if let error = loginItem.lastError {
+                    Text(error).foregroundStyle(.red)
                 }
             }
-            if let error = loginItem.lastError {
-                Text(error).foregroundStyle(.red)
+
+            Section {
+                SettingRow("Menu bar icon", icon: "menubar.rectangle",
+                           detail: "\u{201C}Current output\u{201D} pictures your device; macOS shows its own AirPods icon, so the two can look alike.") {
+                    Picker("", selection: $state.settings.menuBarIcon) {
+                        Text("Steadio").tag(MenuBarIconStyle.steadio)
+                        Text("Current output").tag(MenuBarIconStyle.currentOutput)
+                    }
+                    .fixedSize()
+                }
             }
         }
         .formStyle(.grouped)
         .onAppear { loginItem.refresh() }
+    }
+}
+
+/// A setting with an icon, a title, a line about what it does, and its
+/// control on the right.
+private struct SettingRow<Control: View>: View {
+    let title: String
+    let icon: String
+    let detail: String
+    @ViewBuilder let control: Control
+
+    init(_ title: String, icon: String, detail: String, @ViewBuilder control: () -> Control) {
+        self.title = title
+        self.icon = icon
+        self.detail = detail
+        self.control = control()
+    }
+
+    var body: some View {
+        HStack(alignment: .center, spacing: 12) {
+            Image(systemName: icon)
+                .font(.system(size: 15, weight: .medium))
+                .foregroundStyle(.secondary)
+                .frame(width: 22)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                Text(detail)
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: 16)
+            control
+                .labelsHidden()
+                .toggleStyle(.switch)
+        }
+        .padding(.vertical, 4)
     }
 }
 

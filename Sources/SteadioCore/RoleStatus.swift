@@ -13,6 +13,8 @@ public struct RoleStatus: Sendable, Equatable {
         /// the ranked device.
         case differsFromRanking(preferred: String)
         case paused
+        /// Automatic switching is turned off in Settings.
+        case off
     }
 
     /// Name of the device in use, nil if there's none.
@@ -27,6 +29,7 @@ public struct RoleStatus: Sendable, Equatable {
         case .noRankedDeviceConnected: "None of your ranked devices is connected"
         case let .differsFromRanking(preferred): "Your #1 available is \(preferred)"
         case .paused: "Steadio is paused"
+        case .off: "Automatic switching is off"
         }
     }
 
@@ -40,10 +43,15 @@ public struct RoleStatus: Sendable, Equatable {
         devices: [AudioDevice],
         defaults: DefaultDevices,
         priorities: Priorities,
-        paused: Bool
+        paused: Bool,
+        enabled: Bool = true
     ) {
         let current = defaults[role]
         deviceName = current.map { uid in devices.first { $0.uid == uid }?.name ?? uid }
+        if !enabled {
+            reason = .off
+            return
+        }
         if paused {
             reason = .paused
             return

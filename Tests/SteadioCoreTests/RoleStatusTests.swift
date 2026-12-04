@@ -48,6 +48,12 @@ import Testing
         #expect(s.reason == .paused)
     }
 
+    @Test func offBeatsPaused() {
+        let s = RoleStatus(.output, devices: devices, defaults: DefaultDevices(output: Fixtures.speakers.uid),
+                           priorities: Priorities(output: [Fixtures.speakers.uid]), paused: true, enabled: false)
+        #expect(s.reason == .off)
+    }
+
     @Test func noDeviceInUse() {
         #expect(status(.input, current: nil, Priorities()).deviceName == nil)
     }

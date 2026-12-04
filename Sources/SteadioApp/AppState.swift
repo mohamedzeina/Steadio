@@ -23,6 +23,8 @@ final class AppState {
         didSet {
             guard settings != oldValue else { return }
             save()
+            // Turning automatic switching back on applies at once.
+            if settings.autoSwitch && !oldValue.autoSwitch { switcher.applyNow() }
         }
     }
     private(set) var settingsError: String?
@@ -46,7 +48,10 @@ final class AppState {
         switcher = AutoSwitcher(audio: audio) { [weak self] in
             self?.settings.priorities ?? Priorities()
         }
-        switcher.isPaused = { [weak self] in self?.isPaused ?? false }
+        switcher.isPaused = { [weak self] in
+            guard let self else { return true }
+            return isPaused || !settings.autoSwitch
+        }
     }
 
     /// Stop switching for a while, e.g. to let macOS do its thing.
@@ -71,7 +76,8 @@ final class AppState {
 
     /// The menu's status line for `role`.
     func status(_ role: DefaultRole) -> RoleStatus {
-        RoleStatus(role, devices: menu.devices, defaults: menu.defaults, priorities: settings.priorities, paused: isPaused)
+        RoleStatus(role, devices: menu.devices, defaults: menu.defaults, priorities: settings.priorities,
+                   paused: isPaused, enabled: settings.autoSwitch)
     }
 
     /// Start listening. Safe to call more than once.

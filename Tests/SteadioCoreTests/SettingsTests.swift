@@ -58,6 +58,7 @@ import Testing
         let settings = try JSONDecoder().decode(Settings.self, from: Data(old.utf8))
         #expect(settings.priorities.output == ["a"])
         #expect(settings.menuBarIcon == .steadio)
+        #expect(settings.autoSwitch)
     }
 
     @Test func menuBarIconRoundTrips() throws {
