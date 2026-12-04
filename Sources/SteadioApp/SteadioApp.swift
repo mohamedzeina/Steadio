@@ -10,11 +10,8 @@ struct SteadioApp: App {
 
     var body: some Scene {
         MenuBarExtra {
-            DeviceMenu(model: state.menu, loginItem: state.loginItem)
-                .onAppear {
-                    state.start()
-                    state.loginItem.refresh()
-                }
+            DeviceMenu(model: state.menu)
+                .onAppear { state.start() }
         } label: {
             // The label exists from launch, so it starts everything.
             MenuBarIcon(state: state)
@@ -58,7 +55,6 @@ struct MenuBarIcon: View {
 /// Outputs and inputs, the current one checked; click to switch.
 struct DeviceMenu: View {
     let model: DeviceMenuModel
-    let loginItem: LoginItem
 
     var body: some View {
         if let error = model.lastError {
@@ -68,17 +64,6 @@ struct DeviceMenu: View {
         section("Output", role: .output)
         Divider()
         section("Input", role: .input)
-        Divider()
-        Toggle("Open at Login", isOn: Binding(
-            get: { loginItem.isEnabled || loginItem.needsApproval },
-            set: { loginItem.set(enabled: $0) }
-        ))
-        if loginItem.needsApproval {
-            Button("Allow in System Settings…") { loginItem.openSystemSettings() }
-        }
-        if let error = loginItem.lastError {
-            Text(error)
-        }
         Divider()
         SettingsButton()
         Text("Steadio \(Steadio.version)")

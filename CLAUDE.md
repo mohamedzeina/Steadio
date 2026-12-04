@@ -5,7 +5,7 @@ Steadio is a macOS menu bar app that keeps audio devices where the user wants th
 ## Where we left off (2026-12-04)
 
 - **Done:** M0 and M1 (S-13 verified with AirPods). CoreAudio device layer and `steadio` CLI, policy engine (S-31), tests (S-15; 53 passing overall), CI on GitHub Actions (S-03), logo (S-24), and a skeleton menu bar app (S-04), saved priority lists (S-30), the device menu (S-20), the menu bar icon (S-21), the settings window (S-23), Open at Login (S-22, needs a manual check), automatic switching (S-32), ranking in Settings → Devices (S-33, needs a manual check).
-- **Waiting on Mohamed:** S-22 check: from `build/Steadio.app`, turn on Open at Login, confirm Steadio appears in System Settings → General → Login Items, turn it off. S-33 check: connect AirPods, rank outputs AirPods then speakers and inputs MacBook mic only, then disconnect and reconnect the AirPods: output should follow the AirPods and the mic should stay on the MacBook.
+- **Waiting on Mohamed:** S-22 check: from `build/Steadio.app`, turn on Open at Login in Settings → General, confirm Steadio appears in System Settings → General → Login Items, turn it off. S-33 check: connect AirPods, rank outputs AirPods then speakers and inputs MacBook mic only, then disconnect and reconnect the AirPods: output should follow the AirPods and the mic should stay on the MacBook.
 - **Next for Claude:** M3: S-34 spike on telling manual changes from macOS's.
 
 ## Working agreements
