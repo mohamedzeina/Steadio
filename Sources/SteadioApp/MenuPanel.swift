@@ -98,15 +98,18 @@ struct MenuPanel: View {
                             .foregroundStyle(.secondary)
                         Text(status.deviceName ?? "None")
                             .lineLimit(1)
-                        Text(status.detail)
-                            .font(.caption)
-                            .foregroundStyle(detailColor(status.reason))
-                            .lineLimit(1)
-                        if role == .input, showsCallQualityHint(status.reason, input: device) {
-                            Label("Sound drops to call quality", systemImage: "waveform.badge.exclamationmark")
+                        // Grey text stays readable on the glass; a coloured
+                        // icon marks what needs attention, like the Sound menu.
+                        if needsAttention(status.reason) {
+                            WarningLine(text: status.detail, symbol: "exclamationmark.triangle.fill")
+                        } else {
+                            Text(status.detail)
                                 .font(.caption)
-                                .foregroundStyle(.orange)
+                                .foregroundStyle(.secondary)
                                 .lineLimit(1)
+                        }
+                        if role == .input, showsCallQualityHint(status.reason, input: device) {
+                            WarningLine(text: "Sound drops to call quality", symbol: "waveform.badge.exclamationmark")
                                 .help("Bluetooth headphones play in low quality while their mic is in use. Rank your Mac's mic first to keep full quality.")
                         }
                         if let levels = batteryLevels(for: role, device: device) {
@@ -203,10 +206,10 @@ struct MenuPanel: View {
         }
     }
 
-    private func detailColor(_ reason: RoleStatus.Reason) -> Color {
+    private func needsAttention(_ reason: RoleStatus.Reason) -> Bool {
         switch reason {
-        case .differsFromRanking, .noRankedDeviceConnected, .backedOff, .fallback: .orange
-        default: .secondary
+        case .differsFromRanking, .noRankedDeviceConnected, .backedOff, .fallback: true
+        default: false
         }
     }
 
@@ -254,6 +257,32 @@ private struct BatteryLine: View {
         .foregroundStyle(warns && percent <= 10 ? AnyShapeStyle(.red) : AnyShapeStyle(.secondary))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(label) \(percent) percent")
+    }
+}
+
+/// A status line that needs attention: readable grey text after a
+/// coloured icon.
+private struct WarningLine: View {
+    let text: String
+    let symbol: String
+
+    var body: some View {
+        HStack(spacing: 4) {
+            if symbol == "exclamationmark.triangle.fill" {
+                // The yellow warning triangle macOS uses everywhere.
+                Image(systemName: symbol).symbolRenderingMode(.multicolor)
+            } else {
+                // A grey symbol with an orange badge (the badge is the
+                // symbol's first layer).
+                Image(systemName: symbol)
+                    .symbolRenderingMode(.palette)
+                    .foregroundStyle(.orange, .secondary)
+            }
+            Text(text)
+                .foregroundStyle(.secondary)
+        }
+        .font(.caption)
+        .lineLimit(1)
     }
 }
 
