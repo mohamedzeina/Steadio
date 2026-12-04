@@ -14,7 +14,7 @@ struct SettingsView: View {
             DevicesTab(state: state)
                 .tabItem { Label("Devices", systemImage: "hifispeaker.2") }
                 .tag(SettingsTab.devices)
-            RulesTab()
+            RulesTab(state: state)
                 .tabItem { Label("Rules", systemImage: "list.bullet.rectangle") }
                 .tag(SettingsTab.rules)
             AboutTab()
@@ -337,16 +337,6 @@ private struct RankedRow: View {
         .buttonStyle(.borderless)
         .disabled(disabled)
         .help(help)
-    }
-}
-
-private struct RulesTab: View {
-    var body: some View {
-        ContentUnavailableView(
-            "No rules yet",
-            systemImage: "list.bullet.rectangle",
-            description: Text("Rules like \u{201C}when Zoom is running, use the headset\u{201D} are coming.")
-        )
     }
 }
 

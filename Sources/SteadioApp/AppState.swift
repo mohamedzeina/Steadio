@@ -91,6 +91,11 @@ final class AppState {
         switcher.applyNow()
     }
 
+    /// A device's name, connected or last seen; the UID as a last resort.
+    func name(of uid: String) -> String {
+        menu.devices.first { $0.uid == uid }?.name ?? settings.deviceNames[uid] ?? uid
+    }
+
     /// The menu's status line for `role`.
     func status(_ role: DefaultRole) -> RoleStatus {
         RoleStatus(role, devices: menu.devices, defaults: menu.defaults, priorities: settings.priorities,
