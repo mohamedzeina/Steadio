@@ -110,7 +110,7 @@ private struct RuleRow: View {
             }
             .foregroundStyle(.secondary)
 
-            Toggle("Enabled", isOn: Binding(get: { rule.isEnabled }, set: setEnabled))
+            Toggle("Enabled", isOn: Binding(get: { rule.isEnabled }, set: { setEnabled($0) }))
             .labelsHidden()
             .toggleStyle(.switch)
             .controlSize(.small)
