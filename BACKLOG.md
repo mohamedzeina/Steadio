@@ -114,8 +114,8 @@ Done when "when Zoom is running, use the headset" works.
 - [x] **S-52 Condition: display connected** (e.g. at the desk → desk speakers). External screens are identified by vendor, model and serial number (stable across reboots and ports), refreshed on `didChangeScreenParametersNotification`.
 - [x] **S-53 Rule editor UI.** Settings → Rules lists rules (app icon or display, "When … is running", the devices), with an on/off switch, reorder, edit and delete. "Add Rule…" opens a sheet: an app (running, or any app via Other…) or a connected display, then Output and Input ("Don't change" leaves a role to the ranking). Checked by hand: an app rule moves output and input to the AirPods, and back when the app quits.
 - [-] **S-54 Condition: Wi-Fi network** (stretch; needs Location permission). *Skipped:* reading the network name needs Location Services, an odd ask for an audio app, and "a display is connected" covers most places. Revisit if someone needs home vs office without a display.
-- [~] **S-55 "Why this device?"** The menu says which rule or priority chose the current device. Builds trust and makes bugs easy to report.
-  - *Status:* the menu now leads with what Steadio is keeping and why (`RoleStatus`: "Your #1 of 2", "macOS's choice", "Your #1 available is …", "paused"), plus Pause for 1 Hour; manual switching moved to submenus, since the Sound menu covers it. Rules come with M5.
+- [x] **S-55 "Why this device?"** The menu says which rule or priority chose the current device. Builds trust and makes bugs easy to report.
+  - *Status:* the menu now leads with what Steadio is keeping and why (`RoleStatus`: "Your #1 of 2", "macOS's choice", "Your #1 available is …", "paused"), plus Pause for 1 Hour; manual switching moved to submenus, since the Sound menu covers it. Rules come with M5. Rules now show too ("Rule · Zoom is running"), as do manual picks, stand-ins and back-offs; Settings → Activity (S-63) keeps the history.
 
 ## M6 Polish
 
