@@ -42,7 +42,7 @@ public struct RoleStatus: Sendable, Equatable {
         switch reason {
         case let .ranked(rank, count): count == 1 ? "Your only ranked device" : "Your #\(rank + 1) of \(count)"
         case .macOSChoice: "macOS's choice · nothing ranked"
-        case .noRankedDeviceConnected: "None of your ranked devices is connected"
+        case .noRankedDeviceConnected: "macOS's choice for now"
         case let .differsFromRanking(preferred): "Your #1 available is \(preferred)"
         case .paused: "Steadio is paused"
         case .manualPick: "Your pick · until it disconnects"

@@ -126,11 +126,13 @@ struct MenuPanel: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(PanelRowStyle())
-            .help("Choose \(role == .input ? "input" : "output") priorities in Settings")
             // One sentence for VoiceOver instead of five separate lines.
             .accessibilityLabel("\(role.label): \(status.deviceName ?? "none")")
             .accessibilityValue(spokenStatus(status, role: role, device: device))
             .accessibilityHint("Opens \(role.label.lowercased()) priorities in Settings")
+            .help(status.reason == .noRankedDeviceConnected
+                  ? "None of your ranked devices is connected, so macOS chooses until one is."
+                  : "Choose \(role == .input ? "input" : "output") priorities in Settings")
 
             Button {
                 withAnimation(reduceMotion ? nil : .snappy(duration: 0.2)) { expanded = isExpanded ? nil : role }
@@ -236,7 +238,8 @@ struct MenuPanel: View {
 
     private func needsAttention(_ reason: RoleStatus.Reason) -> Bool {
         switch reason {
-        case .differsFromRanking, .noRankedDeviceConnected, .backedOff, .fallback, .ruleWants: true
+        // Nothing ranked being around is normal, not a problem.
+        case .differsFromRanking, .backedOff, .fallback, .ruleWants: true
         default: false
         }
     }
