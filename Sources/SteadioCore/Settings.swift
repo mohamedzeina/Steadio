@@ -42,6 +42,8 @@ public struct Settings: Sendable, Equatable, Codable {
     /// Post a notification when Steadio switches a device (S-60).
     public var notifications: Bool
     public var cycleShortcut: CycleShortcut
+    /// The first-run setup has been finished or skipped (S-62).
+    public var setUpDone: Bool
 
     public init(
         priorities: Priorities = Priorities(),
@@ -51,7 +53,8 @@ public struct Settings: Sendable, Equatable, Codable {
         ignored: Priorities = Priorities(),
         rules: [Rule] = [],
         notifications: Bool = false,
-        cycleShortcut: CycleShortcut = .off
+        cycleShortcut: CycleShortcut = .off,
+        setUpDone: Bool = false
     ) {
         self.priorities = priorities
         self.deviceNames = deviceNames
@@ -61,6 +64,7 @@ public struct Settings: Sendable, Equatable, Codable {
         self.rules = rules
         self.notifications = notifications
         self.cycleShortcut = cycleShortcut
+        self.setUpDone = setUpDone
     }
 
     /// Settings saved by an older Steadio lack newer keys; those take
@@ -76,6 +80,9 @@ public struct Settings: Sendable, Equatable, Codable {
         rules = try container.decodeIfPresent([Rule].self, forKey: .rules) ?? defaults.rules
         notifications = try container.decodeIfPresent(Bool.self, forKey: .notifications) ?? defaults.notifications
         cycleShortcut = try container.decodeIfPresent(CycleShortcut.self, forKey: .cycleShortcut) ?? defaults.cycleShortcut
+        // Anyone who saved settings before setup existed has used Steadio
+        // already, so they don't get the welcome.
+        setUpDone = try container.decodeIfPresent(Bool.self, forKey: .setUpDone) ?? true
     }
 
     /// Never choose `device` for `role` automatically. It leaves the
@@ -174,8 +181,13 @@ public struct SettingsStore: Sendable {
         self.url = url
     }
 
-    /// `~/Library/Application Support/Steadio/settings.json`.
+    /// `~/Library/Application Support/Steadio/settings.json`, or the file
+    /// named by `STEADIO_SETTINGS` (for trying things without touching
+    /// your own settings).
     public static func standard() throws -> SettingsStore {
+        if let path = ProcessInfo.processInfo.environment["STEADIO_SETTINGS"], !path.isEmpty {
+            return SettingsStore(url: URL(filePath: path))
+        }
         let support = try FileManager.default.url(
             for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true
         )

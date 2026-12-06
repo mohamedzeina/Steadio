@@ -45,6 +45,7 @@ final class AppState {
     /// while the lid is closed.
     var unavailable: Set<String> { lidClosed ? Lid.unavailableWhenClosed(menu.devices) : [] }
 
+    @ObservationIgnored private let welcome = WelcomeWindow()
     @ObservationIgnored private var hotKey: HotKey?
     @ObservationIgnored private let hud = SwitchHUD()
 
@@ -128,6 +129,11 @@ final class AppState {
         activity.add(.init(date: .now, role: role, deviceName: uid.map(name(of:)) ?? "", kind: kind))
     }
 
+    /// The first-run setup (S-62); also from the menu's Set Up card.
+    func showWelcome() {
+        welcome.show(state: self)
+    }
+
     /// (Re)register the cycle-outputs shortcut from the settings.
     private func registerShortcut() {
         hotKey = nil
@@ -177,6 +183,13 @@ final class AppState {
         menu.start()
         Task { await notifier.refresh() }
         registerShortcut()
+        // First run: the welcome, once the device list has loaded.
+        if !settings.setUpDone {
+            Task { [weak self] in
+                try? await Task.sleep(for: .milliseconds(500))
+                self?.showWelcome()
+            }
+        }
         // Before the switcher, so its first apply sees the rules' context.
         ruleContext.start { [weak self] in
             guard let self, !settings.rules.isEmpty else { return }

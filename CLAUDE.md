@@ -6,7 +6,7 @@ Steadio is a macOS menu bar app that keeps audio devices where the user wants th
 
 - **Milestones:** M0 to M5 are done (S-25 AirPlay is an open question). M6 polish is in progress. 139 tests pass; everything is committed and pushed.
 - **Done and checked by hand:** S-13 (AirPods log), S-33 (ranking), S-43 (lid closed), M5 rules (an app rule with AirPods), S-63 activity log (seen with real switches), S-22 Open at Login, S-64 VoiceOver, S-60 notifications, S-61 shortcut.
-- **Next for Claude:** S-62 first-run onboarding. S-64 accessibility is done (checked with VoiceOver).
+- **Next for Claude:** S-62 first-run setup is in (to check by hand on a fresh settings file). Then M7: S-73 README suggested next.
 - **Open decision for Mohamed:** S-65 Shortcuts/Spotlight actions need Xcode's App Intents metadata step, which SwiftPM builds skip, so they wouldn't appear in Shortcuts. It means adding an Xcode project; suggested to revisit with S-70 distribution.
 - **Skipped:** S-54 Wi-Fi condition (needs Location Services; the display condition covers most cases).
 
@@ -34,10 +34,11 @@ Steadio is a macOS menu bar app that keeps audio devices where the user wants th
   - `SwitchNotice.swift`: the wording of a switch notification (S-60).
   - `RoleStatus.swift`: the menu's "what and why" line per role.
   - `DeviceSymbol.swift`: `symbolNames(forOutput:)`, the SF Symbols for the menu bar icon.
-  - `Settings.swift`: `Settings` (including `ignored`, S-35), `SettingsStore` (JSON in Application Support) and priority-editing helpers.
+  - `Settings.swift`: `Settings` (including `ignored`, S-35, and `setUpDone`, which decodes as true when missing so existing users skip setup), `SettingsStore` (JSON in Application Support, or the path in `STEADIO_SETTINGS` for test copies) and priority-editing helpers.
+  - `Onboarding.swift`: first-run suggestions (`suggestedMic`, `suggestedOutput`) and `apply` (S-62).
   - `CoreAudio/`: the real implementation (`CoreAudioSystem`), typed property wrappers, and the property listeners behind `events()`.
 - `Sources/steadio`: the command-line tool (`main.swift`).
-- `Sources/SteadioApp`: the SwiftUI menu bar app (`AppState.swift` owns the shared models, settings, the switcher and which Settings tab/role to show; `MenuPanel.swift` is the menu bar panel (`.menuBarExtraStyle(.window)`); `DeviceViews.swift` shared device tiles; `SteadioApp.swift` scenes and the menu bar icon, `SettingsView.swift`, `RulesView.swift` (Rules tab and editor sheet), `ActivityView.swift` (Activity tab), `RuleContextMonitor.swift` (running apps and external displays), `Notifier.swift` (S-60), `HotKey.swift` and `SwitchHUD.swift` (S-61), `LoginItem.swift`). A menu bar app isn't active, so opening Settings must raise the window itself (see `SettingsButton`). `scripts/bundle-app.sh` builds `build/Steadio.app` (Info.plist in `scripts/`, icon from `Design/`).
+- `Sources/SteadioApp`: the SwiftUI menu bar app (`AppState.swift` owns the shared models, settings, the switcher and which Settings tab/role to show; `MenuPanel.swift` is the menu bar panel (`.menuBarExtraStyle(.window)`); `DeviceViews.swift` shared device tiles; `SteadioApp.swift` scenes and the menu bar icon, `SettingsView.swift`, `RulesView.swift` (Rules tab and editor sheet), `ActivityView.swift` (Activity tab), `RuleContextMonitor.swift` (running apps and external displays), `Notifier.swift` (S-60), `HotKey.swift` and `SwitchHUD.swift` (S-61), `WelcomeView.swift` (first-run setup window, S-62), `LoginItem.swift`). Only one Steadio.app runs at a time: a second copy quits in `applicationWillFinishLaunching`, unless `STEADIO_SETTINGS` is set. A menu bar app isn't active, so opening Settings must raise the window itself (see `SettingsButton`). `scripts/bundle-app.sh` builds `build/Steadio.app` (Info.plist in `scripts/`, icon from `Design/`).
 - `Tests/SteadioCoreTests`: Swift Testing tests, run with `swift test`. Shared devices in `Fixtures.swift`.
 - `Design/`: icon sources and renders. Edit `make-logo.py` (geometry and colours in one place), then run `render-icons.sh`. `Steadio.icon` is the layered Icon Composer document.
 

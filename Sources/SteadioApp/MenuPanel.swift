@@ -26,7 +26,10 @@ struct MenuPanel: View {
             }
 
             if !isSetUp {
-                SetUpCard { show(.devices, role: .input) }
+                SetUpCard {
+                    NSApp.keyWindow?.orderOut(nil)
+                    state.showWelcome()
+                }
             }
 
             VStack(spacing: 2) {
