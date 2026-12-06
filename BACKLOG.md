@@ -6,7 +6,7 @@ Status: `[ ]` to do · `[~]` in progress · `[x]` done
 
 ## Now / next / later
 
-- **Now:** M0 and M1 are done. Tests (S-15), CI (S-03), the app target (S-04), the policy engine (S-31) and the logo (S-24) are done. Priority lists (S-30) are saved. The device menu (S-20) works. The menu bar icon follows the output (S-21). Open at Login (S-22) works; the settings window (S-23) is in. Priorities apply automatically (S-32) and can be ranked in Settings (S-33). Manual picks are respected (S-34). The flip-flop guard is in (S-41), the lid-closed fallback (S-43) and the call-quality explanation (S-42), which completes M4 mic pinning (S-40). Devices can be ignored (S-35). Rules work (S-50 to S-53, checked by hand). M6: the activity log (S-63) is done; notifications (S-60) and the cycle-outputs shortcut (S-61) are in, checked by hand. Accessibility is in (S-64). First-run setup (S-62) is in. Next: M7 release decisions; S-65 waits on an Xcode project.
+- **Now:** M0 and M1 are done. Tests (S-15), CI (S-03), the app target (S-04), the policy engine (S-31) and the logo (S-24) are done. Priority lists (S-30) are saved. The device menu (S-20) works. The menu bar icon follows the output (S-21). Open at Login (S-22) works; the settings window (S-23) is in. Priorities apply automatically (S-32) and can be ranked in Settings (S-33). Manual picks are respected (S-34). The flip-flop guard is in (S-41), the lid-closed fallback (S-43) and the call-quality explanation (S-42), which completes M4 mic pinning (S-40). Devices can be ignored (S-35). Rules work (S-50 to S-53, checked by hand). M6: the activity log (S-63) is done; notifications (S-60) and the cycle-outputs shortcut (S-61) are in, checked by hand. Accessibility is in (S-64). First-run setup (S-62) is in. M7: the README (S-73) is done, MIT licensed. Next: M7 release decisions; S-65 waits on an Xcode project.
 - **Next:** M6 polish.
 - **Later:** M6 polish, M7 release.
 
@@ -129,8 +129,8 @@ Done when "when Zoom is running, use the headset" works.
 ## M7 Release
 
 - [ ] **S-70 Distribution decision:** paid Developer ID with notarization, or free unsigned releases.
-- [ ] **S-71 Signed DMG** and GitHub Releases.
+- [ ] **S-71 Signed DMG** and GitHub Releases. Then replace the README's "no download yet" with install steps.
 - [ ] **S-72 Auto-updates** with Sparkle.
-- [ ] **S-73 README:** demo GIF, install steps, how it compares with Audio Lock, Glued and AirMate.
+- [x] **S-73 README:** demo GIF, install steps, how it compares with Audio Lock, Glued and AirMate.
 - [ ] **S-74 Homebrew cask** (check Homebrew's current signing requirements first).
 - [ ] **S-75 Launch:** r/macapps post and Show HN, plus a short write-up on taming CoreAudio from Swift.
