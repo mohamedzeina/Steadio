@@ -93,15 +93,6 @@ private struct GeneralTab: View {
                         }
                     ))
                 }
-                if state.settings.notifications && state.notifier.permission == .allowed {
-                    SettingRow("Send a test notification", icon: "bell",
-                               detail: "Steadio only notifies about its own switches. When macOS already picked your top device, there's nothing to say.") {
-                        Button("Send Test") {
-                            state.notifier.post(title: "Output → \(state.menu.currentDevice(for: .output)?.name ?? "your device")",
-                                                body: "This is a test. Steadio's real notifications look like this.")
-                        }
-                    }
-                }
                 if state.notifier.permission == .denied {
                     SettingRow("Notifications are off for Steadio", icon: "bell.slash",
                                detail: "Turn them on for Steadio in System Settings → Notifications.") {

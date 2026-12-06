@@ -16,7 +16,7 @@ import Testing
     @Test func describesWhoAndWhy() {
         let ranked = ActivityLog.Entry(date: date, role: .output, deviceName: "AirPods Pro", kind: .steadio(.ranking(rank: 0)))
         #expect(ranked.title == "Output → AirPods Pro")
-        #expect(ranked.detail == "Steadio · your #1")
+        #expect(ranked.detail == "Steadio · top of your ranking")
         let rule = ActivityLog.Entry(date: date, role: .input, deviceName: "AirPods Pro", kind: .steadio(.rule(summary: "Zoom is running")))
         #expect(rule.detail == "Steadio · rule: Zoom is running")
         #expect(ActivityLog.Entry(date: date, role: .input, deviceName: "Mic", kind: .you).detail.hasPrefix("You"))
@@ -30,7 +30,7 @@ import Testing
         let lines = log.text(timeZone: TimeZone(identifier: "UTC")!).split(separator: "\n")
         #expect(lines.count == 2)
         #expect(lines[0].hasPrefix("2027-01-15T08:00:00.000Z  Output → AirPods Pro  (macOS)"))
-        #expect(lines[1].contains("Speakers  (Steadio · your #1)"))
+        #expect(lines[1].contains("Speakers  (Steadio · top of your ranking)"))
     }
 }
 

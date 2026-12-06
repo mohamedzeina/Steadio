@@ -33,7 +33,7 @@ import Testing
         let (switcher, system) = setUp()
         system.connect(Fixtures.usbMic)
         let actions = switcher.applyNow()
-        #expect(actions == [.init(role: .input, uid: Fixtures.usbMic.uid, rank: 0, succeeded: true)])
+        #expect(actions == [.init(role: .input, uid: Fixtures.usbMic.uid, rank: 0, succeeded: true, from: Fixtures.mic.uid)])
         #expect(try system.defaults().input == Fixtures.usbMic.uid)
     }
 
@@ -215,7 +215,7 @@ import Testing
         system.connect(Fixtures.usbMic)
         let flaky = FlakyAudioSystem(wrapping: system, failing: Fixtures.usbMic.uid)
         let switcher = AutoSwitcher(audio: flaky) { Priorities(input: [Fixtures.usbMic.uid]) }
-        #expect(switcher.applyNow() == [.init(role: .input, uid: Fixtures.usbMic.uid, rank: 0, succeeded: false)])
+        #expect(switcher.applyNow() == [.init(role: .input, uid: Fixtures.usbMic.uid, rank: 0, succeeded: false, from: Fixtures.mic.uid)])
     }
 }
 

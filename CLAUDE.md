@@ -5,9 +5,8 @@ Steadio is a macOS menu bar app that keeps audio devices where the user wants th
 ## Where we left off (2026-12-04, end of session)
 
 - **Milestones:** M0 to M5 are done (S-25 AirPlay is an open question). M6 polish is in progress. 139 tests pass; everything is committed and pushed.
-- **Done and checked by hand:** S-13 (AirPods log), S-33 (ranking), S-43 (lid closed), M5 rules (an app rule with AirPods), S-63 activity log (seen with real switches), S-22 Open at Login, S-64 VoiceOver.
+- **Done and checked by hand:** S-13 (AirPods log), S-33 (ranking), S-43 (lid closed), M5 rules (an app rule with AirPods), S-63 activity log (seen with real switches), S-22 Open at Login, S-64 VoiceOver, S-60 notifications.
 - **Built but untested by Mohamed** (marked `[~]` in `BACKLOG.md`):
-  - S-60 notifications: permission and a test banner work. Still to see a real one: rank the MacBook mic for input, connect AirPods: Steadio moves the input back and notifies. (Only Steadio's own switches notify.)
   - S-61 cycle-outputs shortcut: pick ⌃⌥O under "Cycle outputs" in Settings → General, press it: output moves to the next device and a glass panel names it.
 - **Next for Claude:** S-62 first-run onboarding. S-64 accessibility is done (checked with VoiceOver).
 - **Open decision for Mohamed:** S-65 Shortcuts/Spotlight actions need Xcode's App Intents metadata step, which SwiftPM builds skip, so they wouldn't appear in Shortcuts. It means adding an Xcode project; suggested to revisit with S-70 distribution.
@@ -34,6 +33,7 @@ Steadio is a macOS menu bar app that keeps audio devices where the user wants th
   - `CallQuality.swift`: whether the input is the mic of the headset playing the output (which drops playback to call quality, S-42).
   - `Rules.swift`: `Rule` (condition + optional output/input UID), `RuleContext` (running apps, displays), `[Rule].match`. Rules come before the ranking in `PolicyEngine.plan`.
   - `ActivityLog.swift`: recent switches and who made them (S-63), fed by the switcher's `onApply` / `onObserve` (`Sighting`) / `onBackOff`.
+  - `SwitchNotice.swift`: the wording of a switch notification (S-60).
   - `RoleStatus.swift`: the menu's "what and why" line per role.
   - `DeviceSymbol.swift`: `symbolNames(forOutput:)`, the SF Symbols for the menu bar icon.
   - `Settings.swift`: `Settings` (including `ignored`, S-35), `SettingsStore` (JSON in Application Support) and priority-editing helpers.

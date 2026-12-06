@@ -40,10 +40,11 @@ public struct RoleStatus: Sendable, Equatable {
     /// One short line for the menu, under the device name.
     public var detail: String {
         switch reason {
-        case let .ranked(rank, count): count == 1 ? "Your only ranked device" : "Your #\(rank + 1) of \(count)"
+        case let .ranked(rank, count):
+            count == 1 ? "Your only ranked device" : rank == 0 ? "Top of your ranking" : "#\(rank + 1) in your ranking"
         case .macOSChoice: "macOS's choice · nothing ranked"
         case .noRankedDeviceConnected: "macOS's choice for now"
-        case let .differsFromRanking(preferred): "Your #1 available is \(preferred)"
+        case let .differsFromRanking(preferred): "Your ranking prefers \(preferred)"
         case .paused: "Steadio is paused"
         case .manualPick: "Your pick · until it disconnects"
         case let .backedOff(until):

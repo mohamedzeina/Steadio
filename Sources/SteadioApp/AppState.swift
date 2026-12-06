@@ -98,7 +98,7 @@ final class AppState {
             log(role, nil, .backedOff(until: until))
             if settings.notifications {
                 notifier.post(title: "Steadio stopped switching your \(role.label.lowercased())",
-                              body: "Something kept switching it back. Steadio tries again at \(until.formatted(date: .omitted, time: .shortened)).")
+                              body: "Something kept switching it back, so Steadio leaves it alone until \(until.formatted(date: .omitted, time: .shortened)).")
             }
         }
         switcher.context = { [weak self] in self?.ruleContext.context ?? RuleContext() }
@@ -146,16 +146,10 @@ final class AppState {
         hud.show(next)
     }
 
-    /// One notification for an apply: "Output → AirPods Pro", and the
-    /// reason; several roles share one notification.
+    /// One notification for an apply, saying what and why (S-60).
     private func notify(_ actions: [AutoSwitcher.Action]) {
-        guard settings.notifications else { return }
-        let done = actions.filter(\.succeeded).filter { $0.role != .systemOutput }
-        guard !done.isEmpty else { return }
-        let title = done.map { "\($0.role.label) → \(name(of: $0.uid))" }.joined(separator: ", ")
-        let reasons = Set(done.map(\.cause.label))
-        let body = reasons.count == 1 ? reasons.first!.prefix(1).uppercased() + reasons.first!.dropFirst() : "Your ranking and rules"
-        notifier.post(title: title, body: body)
+        guard settings.notifications, let notice = SwitchNotice(actions, name: name(of:)) else { return }
+        notifier.post(title: notice.title, body: notice.body)
     }
 
     func clearActivity() {

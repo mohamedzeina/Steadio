@@ -84,7 +84,7 @@ extension AutoSwitcher.Cause {
     /// "your #1", "Zoom is running", "stand-in"
     public var label: String {
         switch self {
-        case let .ranking(rank): "your #\(rank + 1)"
+        case let .ranking(rank): rank == 0 ? "top of your ranking" : "#\(rank + 1) in your ranking"
         case let .rule(summary): "rule: \(summary)"
         case .fallback: "stand-in"
         }

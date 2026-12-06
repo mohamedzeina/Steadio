@@ -34,13 +34,16 @@ public final class AutoSwitcher {
         public let succeeded: Bool
         /// Why Steadio chose this device (S-63).
         public let cause: Cause
+        /// The device in use before, usually macOS's pick.
+        public let from: String?
 
-        public init(role: DefaultRole, uid: String, rank: Int, succeeded: Bool, cause: Cause? = nil) {
+        public init(role: DefaultRole, uid: String, rank: Int, succeeded: Bool, cause: Cause? = nil, from: String? = nil) {
             self.role = role
             self.uid = uid
             self.rank = rank
             self.succeeded = succeeded
             self.cause = cause ?? .ranking(rank: rank)
+            self.from = from
         }
     }
 
@@ -234,7 +237,8 @@ public final class AutoSwitcher {
                 expected[change.role] = change.uid
                 let succeeded = (try? audio.setDefault(change.role, to: change.uid)) != nil
                 if !succeeded { expected[change.role] = nil }
-                return Action(role: change.role, uid: change.uid, rank: rank, succeeded: succeeded, cause: cause)
+                return Action(role: change.role, uid: change.uid, rank: rank, succeeded: succeeded, cause: cause,
+                              from: current[change.role])
             }
         if !actions.isEmpty {
             lastActions = actions

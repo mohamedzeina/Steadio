@@ -20,7 +20,7 @@ import Testing
         let s = status(.output, current: Fixtures.airPodsOut.uid, Priorities(output: [Fixtures.airPodsOut.uid, Fixtures.speakers.uid]))
         #expect(s.deviceName == "AirPods Pro")
         #expect(s.reason == .ranked(rank: 0, of: 2))
-        #expect(s.detail == "Your #1 of 2")
+        #expect(s.detail == "Top of your ranking")
     }
 
     @Test func onlyRankedDevice() {
