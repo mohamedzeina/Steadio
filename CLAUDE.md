@@ -6,7 +6,7 @@ Steadio is a macOS menu bar app that keeps audio devices where the user wants th
 
 - **Milestones:** M0 to M5 are done (S-25 AirPlay is an open question). M6 polish is in progress. 139 tests pass; everything is committed and pushed.
 - **Done and checked by hand:** S-13 (AirPods log), S-33 (ranking), S-43 (lid closed), M5 rules (an app rule with AirPods), S-63 activity log (seen with real switches), S-22 Open at Login, S-64 VoiceOver, S-60 notifications, S-61 shortcut, S-62 first-run setup.
-- **Next for Claude:** M7 release work. S-73 README is done (demo GIF in `Design/demo.gif`, built from window captures so nothing personal shows; MIT license). S-70 decided: free unsigned releases. S-71: DMG script done; publishing the first GitHub Release needs Mohamed's OK.
+- **Next for Claude:** M7 release work. S-73 README is done (demo in `Design/demo.png`, an animated PNG (full colour; GIF bands the glass), captured over a temporary gradient window so nothing personal shows; MIT license). S-70 decided: free unsigned releases. S-71: DMG script done; publishing the first GitHub Release needs Mohamed's OK.
 - **Open decision for Mohamed:** S-65 Shortcuts/Spotlight actions need Xcode's App Intents metadata step, which SwiftPM builds skip, so they wouldn't appear in Shortcuts. It means adding an Xcode project; suggested to revisit with S-70 distribution.
 - **Skipped:** S-54 Wi-Fi condition (needs Location Services; the display condition covers most cases).
 
