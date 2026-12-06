@@ -7,18 +7,27 @@ import SwiftUI
 @MainActor
 final class SwitchHUD {
     private var panel: NSPanel?
+    private var host: NSHostingView<HUDView>?
     private var hide: Task<Void, Never>?
 
     func show(_ device: AudioDevice) {
-        let content = NSHostingView(rootView: HUDView(device: device))
-        content.setFrameSize(content.fittingSize)
-        let panel = self.panel ?? Self.makePanel()
-        panel.contentView = content
-        panel.setContentSize(content.fittingSize)
+        let panel = self.panel ?? makePanel()
+        self.panel = panel
+        guard let host else { return }
+        let view = HUDView(device: device)
+        host.rootView = view
+
+        // Steadio sizes the panel itself, once per show. Letting the
+        // hosting view drive the window's size made AppKit loop on
+        // layout until it threw (seen on macOS 27). Measured with a
+        // view outside any window, so it reflects the new name at once.
+        let size = NSHostingView(rootView: view).fittingSize
+        var frame = NSRect(origin: .zero, size: size)
         if let screen = NSScreen.main {
-            let frame = screen.visibleFrame
-            panel.setFrameOrigin(NSPoint(x: frame.midX - panel.frame.width / 2, y: frame.minY + 120))
+            frame.origin = NSPoint(x: screen.visibleFrame.midX - size.width / 2, y: screen.visibleFrame.minY + 120)
         }
+        panel.setFrame(frame, display: false)
+        host.frame = NSRect(origin: .zero, size: size)
         panel.alphaValue = 1
         panel.orderFrontRegardless()
         // The panel is visual only; VoiceOver hears the switch instead.
@@ -26,7 +35,6 @@ final class SwitchHUD {
             .announcement: "Output: \(device.name)",
             .priority: NSAccessibilityPriorityLevel.high.rawValue,
         ])
-        self.panel = panel
 
         hide?.cancel()
         hide = Task { [weak panel] in
@@ -38,7 +46,7 @@ final class SwitchHUD {
         }
     }
 
-    private static func makePanel() -> NSPanel {
+    private func makePanel() -> NSPanel {
         let panel = NSPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: true)
         panel.level = .statusBar
         panel.isOpaque = false
@@ -46,26 +54,37 @@ final class SwitchHUD {
         panel.hasShadow = true
         panel.ignoresMouseEvents = true
         panel.collectionBehavior = [.canJoinAllSpaces, .transient, .ignoresCycle]
+
+        // The hosting view sits in a plain container and only measures
+        // itself: no min or max size pushed onto the window, which is
+        // what looped, so the two can't fight over it.
+        let host = NSHostingView(rootView: HUDView(device: nil))
+        host.sizingOptions = [.intrinsicContentSize]
+        let container = NSView()
+        container.addSubview(host)
+        panel.contentView = container
+        self.host = host
         return panel
     }
 }
 
-private struct HUDView: View {
-    let device: AudioDevice
+struct HUDView: View {
+    let device: AudioDevice?
 
     var body: some View {
         HStack(spacing: 12) {
-            Image(systemName: symbol(for: device, role: .output))
+            Image(systemName: device.map { symbol(for: $0, role: .output) } ?? "speaker.wave.2")
                 .font(.system(size: 22, weight: .medium))
                 .frame(width: 30)
             VStack(alignment: .leading, spacing: 1) {
                 Text("Output").font(.caption).foregroundStyle(.secondary)
-                Text(device.name).font(.headline).lineLimit(1)
+                Text(device?.name ?? "").font(.headline).lineLimit(1)
             }
         }
         .padding(.horizontal, 18)
         .padding(.vertical, 12)
         .frame(minWidth: 220, alignment: .leading)
+        .fixedSize()
         .modifier(HUDBackground())
     }
 }
