@@ -57,3 +57,5 @@ Steadio is a macOS menu bar app that keeps audio devices where the user wants th
 - In zsh, `log` is a shell builtin; use `/usr/bin/log show --predicate 'subsystem == "io.github.mohamedzeina.steadio"' --info`. The app logs notification permission there.
 - A menu-bar-only (`.accessory`) app's Settings window stays inactive (grey traffic lights). `SettingsView` switches to `.regular` while it's open and back on close.
 - When AirPods connect, macOS moves output, input **and alerts** to them in the same second (seen with `steadio watch`, S-13), and moves all three back on disconnect. That's the core problem Steadio solves.
+- CI runs an older Xcode than this Mac (Xcode 26.6, Swift 6.3.3 in December 2026), and that compiler can crash where the local one doesn't. Passing a main-actor method straight into a SwiftUI `Binding(set:)` crashed it; wrap it in a closure (`{ setEnabled($0) }`).
+- Switcher tests must not wait with fixed sleeps: CI runners are slow and busy. Use `waitForSettle(switcher, system)` (every delivered event handled and no longer settling) or `waitUntil { … }` from `Fixtures.swift`.
