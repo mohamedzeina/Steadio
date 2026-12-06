@@ -12,6 +12,11 @@ public final class FakeAudioSystem: AudioSystem, @unchecked Sendable {
     private var current: DefaultDevices
     private var continuations: [UUID: AsyncStream<AudioSystemEvent>.Continuation] = [:]
     private var calls: [(DefaultRole, String)] = []
+    private var delivered = 0
+
+    /// How many events went out, counted once per listening stream. Tests
+    /// compare it with what the code under test has handled.
+    public var deliveredEvents: Int { lock.withLock { delivered } }
 
     public init(devices: [AudioDevice] = [], defaults: DefaultDevices = DefaultDevices()) {
         connected = devices
@@ -97,7 +102,10 @@ public final class FakeAudioSystem: AudioSystem, @unchecked Sendable {
     }
 
     private func emit(_ event: AudioSystemEvent) {
-        let targets = lock.withLock { Array(continuations.values) }
+        let targets = lock.withLock {
+            delivered += continuations.count
+            return Array(continuations.values)
+        }
         for continuation in targets { continuation.yield(event) }
     }
 }

@@ -25,3 +25,10 @@ func waitUntil(timeout: Duration = .seconds(5), _ condition: () -> Bool) async t
         try await Task.sleep(for: .milliseconds(10))
     }
 }
+
+/// Wait until the switcher has handled every event the fake system sent
+/// it and is no longer settling: what a fixed sleep only guessed at.
+@MainActor
+func waitForSettle(_ switcher: AutoSwitcher, _ system: FakeAudioSystem) async throws {
+    try await waitUntil { switcher.handledEvents >= system.deliveredEvents && !switcher.isSettling }
+}

@@ -17,12 +17,6 @@ import Testing
         return (AutoSwitcher(audio: system, settle: settle) { priorities }, system)
     }
 
-    /// Wait for the switcher's debounce to fire.
-    /// Generous, so slow CI machines don't make these flaky.
-    private func waitForSettle() async throws {
-        try await Task.sleep(for: .milliseconds(300))
-    }
-
     @Test func applyNowDoesNothingWhenAlreadyRight() {
         let (switcher, system) = setUp()
         #expect(switcher.applyNow().isEmpty)
@@ -51,7 +45,7 @@ import Testing
         system.simulateSystemSwitch(.output, to: Fixtures.airPodsOut.uid)
         system.simulateSystemSwitch(.input, to: Fixtures.airPodsIn.uid)
         system.simulateSystemSwitch(.systemOutput, to: Fixtures.airPodsOut.uid)
-        try await waitForSettle()
+        try await waitForSettle(switcher, system)
 
         let now = try system.defaults()
         #expect(now.output == Fixtures.airPodsOut.uid)
@@ -66,12 +60,12 @@ import Testing
         switcher.onApply = { _ in applies += 1 }
         switcher.start()
         defer { switcher.stop() }
-        try await waitForSettle() // let the launch apply pass
+        try await waitForSettle(switcher, system) // let the launch apply pass
 
         system.connect(Fixtures.usbMic)
         system.connect(Fixtures.airPodsOut)
         system.simulateSystemSwitch(.output, to: Fixtures.speakers.uid)
-        try await waitForSettle()
+        try await waitForSettle(switcher, system)
 
         #expect(applies == 1)
         #expect(switcher.lastActions.map(\.role) == [.output, .input])
@@ -80,15 +74,17 @@ import Testing
     @Test func waitsForMacOSToFinishSwitching() async throws {
         // macOS's switch lands after the device appears. Applying before
         // it would be overridden; the switcher must apply after it.
-        let (switcher, system) = setUp(settle: .milliseconds(150))
+        let (switcher, system) = setUp(settle: .milliseconds(500))
         switcher.start()
         defer { switcher.stop() }
-        try await Task.sleep(for: .milliseconds(400))
+        try await waitForSettle(switcher, system)
 
         system.connect(Fixtures.usbMic)
-        try await Task.sleep(for: .milliseconds(50)) // still settling
+        try await waitUntil { switcher.handledEvents >= system.deliveredEvents }
+        // The connect is in and the switcher is settling; macOS switches now.
+        #expect(switcher.isSettling)
         system.simulateSystemSwitch(.input, to: Fixtures.mic.uid)
-        try await Task.sleep(for: .milliseconds(500))
+        try await waitForSettle(switcher, system)
 
         #expect(try system.defaults().input == Fixtures.usbMic.uid)
     }
@@ -99,18 +95,18 @@ import Testing
         let (switcher, system) = setUp()
         switcher.start()
         defer { switcher.stop() }
-        try await waitForSettle()
+        try await waitForSettle(switcher, system)
 
         system.connect(Fixtures.usbMic)
-        try await waitForSettle()
+        try await waitForSettle(switcher, system)
         #expect(try system.defaults().input == Fixtures.usbMic.uid)
 
         system.simulateSystemSwitch(.input, to: Fixtures.mic.uid) // by hand
-        try await waitForSettle()
+        try await waitForSettle(switcher, system)
         #expect(switcher.manualPicks[.input] == Fixtures.mic.uid)
 
         system.connect(Fixtures.airPodsOut) // something else changes
-        try await waitForSettle()
+        try await waitForSettle(switcher, system)
         #expect(try system.defaults().input == Fixtures.mic.uid)
         #expect(try system.defaults().output == Fixtures.airPodsOut.uid) // output still follows ranking
     }
@@ -121,14 +117,14 @@ import Testing
         system.connect(Fixtures.airPodsIn)
         switcher.start()
         defer { switcher.stop() }
-        try await waitForSettle()
+        try await waitForSettle(switcher, system)
 
         system.simulateSystemSwitch(.input, to: Fixtures.airPodsIn.uid) // by hand
-        try await waitForSettle()
+        try await waitForSettle(switcher, system)
         #expect(switcher.manualPicks[.input] == Fixtures.airPodsIn.uid)
 
         system.disconnect(Fixtures.airPodsIn.uid)
-        try await waitForSettle()
+        try await waitForSettle(switcher, system)
         #expect(switcher.manualPicks[.input] == nil)
         #expect(try system.defaults().input == Fixtures.usbMic.uid)
     }
@@ -137,9 +133,9 @@ import Testing
         let (switcher, system) = setUp()
         switcher.start()
         defer { switcher.stop() }
-        try await waitForSettle()
+        try await waitForSettle(switcher, system)
         system.connect(Fixtures.usbMic)
-        try await waitForSettle() // Steadio switches the input itself
+        try await waitForSettle(switcher, system) // Steadio switches the input itself
         #expect(try system.defaults().input == Fixtures.usbMic.uid)
         #expect(switcher.manualPicks.isEmpty)
     }
@@ -149,11 +145,11 @@ import Testing
         system.connect(Fixtures.usbMic)
         switcher.start()
         defer { switcher.stop() }
-        try await waitForSettle()
+        try await waitForSettle(switcher, system)
 
         system.connect(Fixtures.airPodsIn)
         system.simulateSystemSwitch(.input, to: Fixtures.airPodsIn.uid) // macOS, while settling
-        try await waitForSettle()
+        try await waitForSettle(switcher, system)
         #expect(switcher.manualPicks.isEmpty)
         #expect(try system.defaults().input == Fixtures.usbMic.uid)
     }
@@ -163,9 +159,9 @@ import Testing
         system.connect(Fixtures.usbMic)
         switcher.start()
         defer { switcher.stop() }
-        try await waitForSettle()
+        try await waitForSettle(switcher, system)
         system.simulateSystemSwitch(.input, to: Fixtures.mic.uid)
-        try await waitForSettle()
+        try await waitForSettle(switcher, system)
 
         switcher.clearManualPick(.input)
         switcher.applyNow()
@@ -180,10 +176,10 @@ import Testing
         _ = switcher.applyNow()
         switcher.start()
         defer { switcher.stop() }
-        try await waitForSettle()
+        try await waitForSettle(switcher, system)
 
         system.simulateSystemSwitch(.input, to: Fixtures.mic.uid)
-        try await waitForSettle()
+        try await waitForSettle(switcher, system)
         #expect(try system.defaults().input == Fixtures.mic.uid)
     }
 
@@ -194,7 +190,7 @@ import Testing
         defer { switcher.stop() }
         system.connect(Fixtures.airPodsOut)
         system.simulateSystemSwitch(.output, to: Fixtures.airPodsOut.uid)
-        try await Task.sleep(for: .milliseconds(200))
+        try await waitForSettle(switcher, system)
         #expect(system.setDefaultCalls.isEmpty)
     }
 

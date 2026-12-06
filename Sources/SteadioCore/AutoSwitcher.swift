@@ -110,6 +110,10 @@ public final class AutoSwitcher {
     @ObservationIgnored private let settle: Duration
     @ObservationIgnored private var listening: Task<Void, Never>?
     @ObservationIgnored private var pending: Task<Void, Never>?
+    /// Events handled so far, so tests can wait for the switcher to catch up.
+    @ObservationIgnored private(set) var handledEvents = 0
+    /// Waiting for things to go quiet before applying.
+    var isSettling: Bool { pending != nil }
     /// The defaults as last seen, to work out which roles an event changed.
     @ObservationIgnored private var known = DefaultDevices()
     /// Switches Steadio just asked for, so their echo isn't taken as the
@@ -269,6 +273,7 @@ public final class AutoSwitcher {
     }
 
     func handle(_ event: AudioSystemEvent) {
+        handledEvents += 1
         switch event {
         case let .devicesChanged(devices):
             // A manual pick lasts until its device goes away.

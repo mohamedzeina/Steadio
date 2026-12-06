@@ -45,7 +45,7 @@ import Testing
         var seen: [AutoSwitcher.Sighting] = []
         switcher.onObserve = { seen.append($0) }
         switcher.start()
-        try await Task.sleep(for: .milliseconds(300))
+        try await waitForSettle(switcher, system)
 
         // AirPods connect and macOS moves output there while settling.
         // The two events queue in order, so the switch always lands
