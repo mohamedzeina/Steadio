@@ -1,6 +1,9 @@
 import AppKit
+import OSLog
 import SteadioCore
 import UserNotifications
+
+private let log = Logger(subsystem: "io.github.mohamedzeina.steadio", category: "notifications")
 
 /// Notifications when Steadio switches a device (S-60). Off unless
 /// turned on in Settings → General.
@@ -25,6 +28,7 @@ final class Notifier {
     func refresh() async {
         guard let center else { return }
         let status = await center.notificationSettings().authorizationStatus
+        log.notice("authorization status: \(status.rawValue, privacy: .public)")
         permission = switch status {
         case .authorized, .provisional: .allowed
         case .denied: .denied
@@ -35,7 +39,14 @@ final class Notifier {
     /// Ask macOS for permission; returns whether it was given.
     func requestPermission() async -> Bool {
         guard let center else { return false }
-        let granted = (try? await center.requestAuthorization(options: [.alert])) ?? false
+        let granted: Bool
+        do {
+            granted = try await center.requestAuthorization(options: [.alert])
+            log.notice("authorization request answered: \(granted, privacy: .public)")
+        } catch {
+            log.error("authorization request failed: \(error.localizedDescription, privacy: .public)")
+            granted = false
+        }
         await refresh()
         return granted
     }
@@ -48,7 +59,9 @@ final class Notifier {
         content.body = body
         // A newer switch replaces the last one rather than piling up.
         let request = UNNotificationRequest(identifier: "switch", content: content, trigger: nil)
-        center.add(request)
+        center.add(request) { error in
+            if let error { log.error("posting failed: \(error.localizedDescription, privacy: .public)") }
+        }
     }
 
     func openSystemSettings() {

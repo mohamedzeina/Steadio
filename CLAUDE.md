@@ -7,7 +7,7 @@ Steadio is a macOS menu bar app that keeps audio devices where the user wants th
 - **Milestones:** M0 to M5 are done (S-25 AirPlay is an open question). M6 polish is in progress. 139 tests pass; everything is committed and pushed.
 - **Done and checked by hand:** S-13 (AirPods log), S-33 (ranking), S-43 (lid closed), M5 rules (an app rule with AirPods), S-63 activity log (seen with real switches), S-22 Open at Login, S-64 VoiceOver.
 - **Built but untested by Mohamed** (marked `[~]` in `BACKLOG.md`):
-  - S-60 notifications: turn on "Notify when switching" in Settings → General, allow notifications, connect AirPods: one notification with what moved and why.
+  - S-60 notifications: permission and a test banner work. Still to see a real one: rank the MacBook mic for input, connect AirPods: Steadio moves the input back and notifies. (Only Steadio's own switches notify.)
   - S-61 cycle-outputs shortcut: pick ⌃⌥O under "Cycle outputs" in Settings → General, press it: output moves to the next device and a glass panel names it.
 - **Next for Claude:** S-62 first-run onboarding. S-64 accessibility is done (checked with VoiceOver).
 - **Open decision for Mohamed:** S-65 Shortcuts/Spotlight actions need Xcode's App Intents metadata step, which SwiftPM builds skip, so they wouldn't appear in Shortcuts. It means adding an Xcode project; suggested to revisit with S-70 distribution.
@@ -54,5 +54,6 @@ Steadio is a macOS menu bar app that keeps audio devices where the user wants th
 - Icon Composer files: colours are written `extended-srgb:r,g,b,a` (see Xcode's template `icon.json`). `ictool` (inside Icon Composer.app) renders any appearance from the command line; `actool` compiles `.icon` into `Assets.car` but exits 0 on errors and needs absolute paths.
 - Mohamed's icon style is Dark (`AppleIconAppearanceTheme = RegularDark`), so `NSWorkspace` icons on this Mac render the dark variant: black background. Use `ictool --rendition Default` to see the default look.
 - To read what VoiceOver sees, walk the app's `AXUIElement` tree (`AXUIElementCreateApplication`, `kAXChildrenAttribute`, `AXUIElementCopyActionNames`); it works for the open menu bar panel too.
+- In zsh, `log` is a shell builtin; use `/usr/bin/log show --predicate 'subsystem == "io.github.mohamedzeina.steadio"' --info`. The app logs notification permission there.
 - A menu-bar-only (`.accessory`) app's Settings window stays inactive (grey traffic lights). `SettingsView` switches to `.regular` while it's open and back on close.
 - When AirPods connect, macOS moves output, input **and alerts** to them in the same second (seen with `steadio watch`, S-13), and moves all three back on disconnect. That's the core problem Steadio solves.
