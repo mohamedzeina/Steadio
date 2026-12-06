@@ -39,9 +39,20 @@ macOS picks audio devices for you, and it often picks wrong. Connect AirPods and
 
 ## Install
 
-Requires macOS 14 or later.
+Requires macOS 14 or later, on Apple silicon or Intel.
 
-There's no download yet. Signed releases are planned. For now, [build it from source](#building-from-source).
+1. Download `Steadio-<version>.dmg` from the [latest release](https://github.com/mohamedzeina/Steadio/releases/latest).
+2. Open it and drag Steadio into Applications.
+3. Open Steadio. macOS says it can't check it for malicious software. Click **Done**.
+4. Open **System Settings → Privacy & Security**, scroll down to Security and click **Open Anyway** next to "Steadio was blocked". Confirm with your password.
+
+You only do steps 3 and 4 once. macOS asks because Steadio isn't notarized: that needs a paid Apple Developer account. The code is all here, and you can [build it yourself](#building-from-source) instead.
+
+If you prefer Terminal, this does the same as steps 3 and 4:
+
+```sh
+xattr -dr com.apple.quarantine /Applications/Steadio.app
+```
 
 ## Using Steadio
 
@@ -110,7 +121,7 @@ scripts/bundle-app.sh        # build build/Steadio.app (release)
 open build/Steadio.app
 ```
 
-`scripts/bundle-app.sh debug` builds a debug app instead. The app is signed ad hoc, which is enough to run it on the Mac that built it.
+`scripts/bundle-app.sh debug` builds a debug app instead. The app is signed ad hoc, which is enough to run it on the Mac that built it. `scripts/make-dmg.sh` builds the release disk image, `build/Steadio-<version>.dmg`, for Apple silicon and Intel.
 
 To try Steadio without touching your own settings, point it at another file:
 

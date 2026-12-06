@@ -43,7 +43,7 @@ These shape the plan. Each has an item below.
 - **Device identity.** CoreAudio device IDs change between reboots and reconnects. Settings must be keyed by the device's UID (`kAudioDevicePropertyDeviceUID`) (S-10).
 - **Virtual and aggregate devices.** Zoom, Teams, BlackHole and Loopback add virtual devices. They should be listed separately or hideable, so priorities aren't cluttered (S-10).
 - **Wi-Fi rules need Location permission.** Since macOS 14, reading the Wi-Fi network name requires Location Services. Wi-Fi rules are a stretch goal for that reason (S-54).
-- **Distribution costs money.** Notarized apps that open without warnings need the Apple Developer Program ($99/year). The free path is unsigned GitHub releases, which users must open with right-click → Open. Decide in S-70.
+- **Distribution costs money.** Notarized apps that open without warnings need the Apple Developer Program ($99/year). The free path is unsigned GitHub releases. Since macOS 15, right-click → Open no longer works for those: people allow the app once in System Settings → Privacy & Security → Open Anyway. S-70 chose the free path.
 
 ## M0 Foundation
 
@@ -128,8 +128,8 @@ Done when "when Zoom is running, use the headset" works.
 
 ## M7 Release
 
-- [ ] **S-70 Distribution decision:** paid Developer ID with notarization, or free unsigned releases.
-- [ ] **S-71 Signed DMG** and GitHub Releases. Then replace the README's "no download yet" with install steps.
+- [x] **S-70 Distribution decision:** paid Developer ID with notarization, or free unsigned releases. Chose free: ad-hoc signed, not notarized, universal.
+- [~] **S-71 DMG** and GitHub Releases. `scripts/make-dmg.sh` builds it and the README has install steps; the first release isn't published yet.
 - [ ] **S-72 Auto-updates** with Sparkle.
 - [x] **S-73 README:** demo GIF, install steps, how it compares with Audio Lock, Glued and AirMate.
 - [ ] **S-74 Homebrew cask** (check Homebrew's current signing requirements first).

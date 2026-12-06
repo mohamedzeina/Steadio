@@ -4,14 +4,19 @@
 #   scripts/bundle-app.sh            release build into build/Steadio.app
 #   scripts/bundle-app.sh debug      debug build
 #
-# The app is ad-hoc signed, enough to run on this Mac. Developer ID
-# signing and notarization come with the release work (S-70, S-71).
+# UNIVERSAL=1 builds for both Apple silicon and Intel (for releases).
+#
+# The app is ad-hoc signed. Releases stay that way: no Developer ID or
+# notarization (S-70), so people allow it once in Privacy & Security.
 set -eu
 cd "$(dirname "$0")/.."
 
 config="${1:-release}"
-swift build -c "$config" --product SteadioApp
-bin="$(swift build -c "$config" --show-bin-path)"
+arch=""
+if [ "${UNIVERSAL:-}" = 1 ]; then arch="--arch arm64 --arch x86_64"; fi
+# $arch is unquoted on purpose: it's zero or four words.
+swift build -c "$config" $arch --product SteadioApp
+bin="$(swift build -c "$config" $arch --show-bin-path)"
 
 version="$(sed -n 's/.*static let version = "\(.*\)".*/\1/p' Sources/SteadioCore/Steadio.swift)"
 app=build/Steadio.app
