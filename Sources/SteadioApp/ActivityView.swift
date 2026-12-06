@@ -17,6 +17,7 @@ struct ActivityTab: View {
                             .font(.title3)
                             .foregroundStyle(.secondary)
                             .frame(width: 30)
+                            .accessibilityHidden(true)
                         VStack(alignment: .leading, spacing: 2) {
                             Text("Nothing yet")
                             Text("Switches show up here as they happen: Steadio's, macOS's and yours.")
@@ -92,6 +93,7 @@ private struct ActivityRow: View {
             }
             .foregroundStyle(entry.isSteadio ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
             .frame(width: 30)
+            .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 1) {
                 Text(entry.title).lineLimit(1)
                 Text(entry.detail)

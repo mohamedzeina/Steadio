@@ -146,6 +146,7 @@ private struct SettingRow<Control: View>: View {
                 .font(.system(size: 15, weight: .medium))
                 .foregroundStyle(.secondary)
                 .frame(width: 22)
+                .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
                 Text(detail)
@@ -153,10 +154,14 @@ private struct SettingRow<Control: View>: View {
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
+            // The control speaks for the row: its name and what it does.
+            .accessibilityHidden(true)
             Spacer(minLength: 16)
             control
                 .labelsHidden()
                 .toggleStyle(.switch)
+                .accessibilityLabel(title)
+                .accessibilityHint(detail)
         }
         .padding(.vertical, 4)
     }
@@ -170,6 +175,7 @@ private struct CallQualityNote: View {
                 .font(.title3)
                 .foregroundStyle(.tint)
                 .frame(width: 30)
+                .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text("Why keep the AirPods mic off?")
                 Text("While their mic is in use, AirPods and other Bluetooth headphones switch to call mode and the sound drops to low quality. With your Mac's mic, they keep playing in full quality.")
@@ -222,6 +228,7 @@ private struct DevicesTab: View {
                             .font(.title3)
                             .foregroundStyle(.secondary)
                             .frame(width: 30)
+                            .accessibilityHidden(true)
                         VStack(alignment: .leading, spacing: 2) {
                             Text("Nothing ranked")
                             Text("Steadio leaves this to macOS. The current device stays until something connects or you switch.")
@@ -264,6 +271,16 @@ private struct DevicesTab: View {
                             .help("More for \(device.name)")
                         }
                         .contextMenu { neverUse(device) }
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel(device.name)
+                        .accessibilityValue(state.menu.isCurrent(device, for: role) ? "In use, not ranked" : "Connected, not ranked")
+                        .accessibilityActions {
+                            Button("Add to ranking") {
+                                state.settings.rank(device, for: role)
+                                state.applyPriorities()
+                            }
+                            neverUse(device)
+                        }
                     }
                 }
             }
@@ -284,6 +301,12 @@ private struct DevicesTab: View {
                             }
                             .modernButtonStyle()
                             .help("Let Steadio use \(row.name) again")
+                        }
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel(row.name)
+                        .accessibilityValue("Never used automatically")
+                        .accessibilityActions {
+                            Button("Allow") { state.settings.allow(row.uid, for: role) }
                         }
                     }
                 } header: {
@@ -333,10 +356,7 @@ private struct RankedRow: View {
             HStack(spacing: 2) {
                 move("chevron.up", by: -1, disabled: index == 0, help: "Move up")
                 move("chevron.down", by: 1, disabled: index == count - 1, help: "Move down")
-                Button {
-                    state.settings.priorities.remove(row.uid, from: role)
-                    state.applyPriorities()
-                } label: {
+                Button(action: remove) {
                     Image(systemName: "minus.circle.fill")
                         .symbolRenderingMode(.hierarchical)
                         .frame(width: 22, height: 22)
@@ -348,21 +368,40 @@ private struct RankedRow: View {
         }
         .padding(.vertical, 2)
         .contextMenu {
-            Button("Never Use Automatically", systemImage: "nosign") {
-                state.settings.ignore(device, for: role)
-                state.applyPriorities()
-            }
+            Button("Never Use Automatically", systemImage: "nosign") { ignore(device) }
         }
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(index + 1). \(row.name), \(status.label)")
+        // One element for VoiceOver; the small buttons become actions.
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Number \(index + 1), \(row.name)")
+        .accessibilityValue(status.label)
+        .accessibilityActions {
+            if index > 0 { Button("Move up") { moveBy(-1) } }
+            if index < count - 1 { Button("Move down") { moveBy(1) } }
+            Button("Remove from ranking", action: remove)
+            Button("Never use automatically") { ignore(device) }
+        }
+    }
+
+    private func moveBy(_ offset: Int) {
+        // onMove semantics: dropping "before" index + 2 moves down one.
+        let destination = offset < 0 ? index - 1 : index + 2
+        state.settings.priorities.move(role, fromOffsets: IndexSet(integer: index), toOffset: destination)
+        state.applyPriorities()
+    }
+
+    private func remove() {
+        state.settings.priorities.remove(row.uid, from: role)
+        state.applyPriorities()
+    }
+
+    private func ignore(_ device: AudioDevice) {
+        state.settings.ignore(device, for: role)
+        state.applyPriorities()
     }
 
     private func move(_ symbol: String, by offset: Int, disabled: Bool, help: String) -> some View {
         Button {
-            // onMove semantics: dropping "before" index + 2 moves down one.
-            let destination = offset < 0 ? index - 1 : index + 2
-            state.settings.priorities.move(role, fromOffsets: IndexSet(integer: index), toOffset: destination)
-            state.applyPriorities()
+            moveBy(offset)
         } label: {
             Image(systemName: symbol)
                 .font(.caption.weight(.semibold))

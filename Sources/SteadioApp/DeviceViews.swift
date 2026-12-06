@@ -22,6 +22,8 @@ struct DeviceTile: View {
             .background((color ?? tint).gradient, in: circle
                 ? AnyShape(Circle())
                 : AnyShape(RoundedRectangle(cornerRadius: size / 4, style: .continuous)))
+            // Decorative: the device's name is always next to it.
+            .accessibilityHidden(true)
     }
 
     private var tint: Color {

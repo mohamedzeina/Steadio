@@ -9,6 +9,7 @@ struct MenuPanel: View {
     let state: AppState
     @Environment(\.openSettings) private var openSettings
     @State private var expanded: DefaultRole?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var isSetUp: Bool {
         !state.settings.priorities.output.isEmpty || !state.settings.priorities.input.isEmpty
@@ -70,6 +71,9 @@ struct MenuPanel: View {
             .padding(.horizontal, 8)
             .padding(.vertical, 3)
             .background(.quaternary.opacity(0.6), in: Capsule())
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Status: \(label)")
+            .accessibilityAddTraits(.isStaticText)
         }
         .padding(.horizontal, 6)
     }
@@ -123,9 +127,13 @@ struct MenuPanel: View {
             }
             .buttonStyle(PanelRowStyle())
             .help("Choose \(role == .input ? "input" : "output") priorities in Settings")
+            // One sentence for VoiceOver instead of five separate lines.
+            .accessibilityLabel("\(role.label): \(status.deviceName ?? "none")")
+            .accessibilityValue(spokenStatus(status, role: role, device: device))
+            .accessibilityHint("Opens \(role.label.lowercased()) priorities in Settings")
 
             Button {
-                withAnimation(.snappy(duration: 0.2)) { expanded = isExpanded ? nil : role }
+                withAnimation(reduceMotion ? nil : .snappy(duration: 0.2)) { expanded = isExpanded ? nil : role }
             } label: {
                 Image(systemName: "chevron.right")
                     .font(.caption.weight(.semibold))
@@ -136,6 +144,8 @@ struct MenuPanel: View {
             .buttonStyle(.borderless)
             .foregroundStyle(.secondary)
             .help(isExpanded ? "Hide devices" : "Switch \(role == .input ? "input" : "output") by hand")
+            .accessibilityLabel(isExpanded ? "Hide \(role.label.lowercased()) devices"
+                                           : "Show \(role.label.lowercased()) devices")
         }
 
         if let action = rowAction(for: status.reason, role: role) {
@@ -170,11 +180,26 @@ struct MenuPanel: View {
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(PanelRowStyle(compact: true))
+                    .accessibilityLabel(device.name)
+                    .accessibilityAddTraits(state.menu.isCurrent(device, for: role) ? .isSelected : [])
+                    .accessibilityHint("Switches \(role.label.lowercased()) to this device")
                 }
             }
             .padding(.leading, 24)
             .transition(.opacity.combined(with: .move(edge: .top)))
         }
+    }
+
+    /// The card's lines as one spoken value.
+    private func spokenStatus(_ status: RoleStatus, role: DefaultRole, device: AudioDevice?) -> String {
+        var parts = [status.detail]
+        if role == .input, showsCallQualityHint(status.reason, input: device) {
+            parts.append("Sound drops to call quality")
+        }
+        if let levels = batteryLevels(for: role, device: device), !levels.spokenDescription.isEmpty {
+            parts.append(levels.spokenDescription)
+        }
+        return parts.joined(separator: ". ")
     }
 
     /// Levels for the card, shown once per headset: on the output card,
@@ -334,6 +359,7 @@ private struct PauseRow: View {
                         .foregroundStyle(.secondary)
                 }
             }
+            .accessibilityHidden(true) // the switch below says it all
             Spacer(minLength: 0)
             // The switch sits at the trailing edge, in line with the chevrons.
             Toggle("Pause for 1 hour", isOn: Binding(
@@ -343,6 +369,8 @@ private struct PauseRow: View {
             .labelsHidden()
             .toggleStyle(.switch)
             .controlSize(.small)
+            .accessibilityHint(state.isPaused ? "Paused until \(state.pausedUntil?.formatted(date: .omitted, time: .shortened) ?? "later")"
+                                              : "Lets macOS choose devices for an hour")
         }
         .padding(.horizontal, 6)
     }

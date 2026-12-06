@@ -10,7 +10,7 @@ Steadio is a macOS menu bar app that keeps audio devices where the user wants th
   - S-22 Open at Login: from `build/Steadio.app`, turn it on in Settings → General, confirm Steadio appears in System Settings → General → Login Items, turn it off.
   - S-60 notifications: turn on "Notify when switching" in Settings → General, allow notifications, connect AirPods: one notification with what moved and why.
   - S-61 cycle-outputs shortcut: pick ⌃⌥O under "Cycle outputs" in Settings → General, press it: output moves to the next device and a glass panel names it.
-- **Next for Claude:** S-64 accessibility (VoiceOver labels, keyboard navigation), then S-62 first-run onboarding.
+- **Next for Claude:** S-62 first-run onboarding. S-64 accessibility is done (checked through the accessibility tree).
 - **Open decision for Mohamed:** S-65 Shortcuts/Spotlight actions need Xcode's App Intents metadata step, which SwiftPM builds skip, so they wouldn't appear in Shortcuts. It means adding an Xcode project; suggested to revisit with S-70 distribution.
 - **Skipped:** S-54 Wi-Fi condition (needs Location Services; the display condition covers most cases).
 
@@ -54,5 +54,6 @@ Steadio is a macOS menu bar app that keeps audio devices where the user wants th
 - AirPods battery: `system_profiler SPBluetoothDataType -json` gives `device_batteryLevelLeft/Right/Case` (and `Main` for other headphones) under `device_connected`. Values are localized: "%98" on this Mac, "98%" elsewhere.
 - Icon Composer files: colours are written `extended-srgb:r,g,b,a` (see Xcode's template `icon.json`). `ictool` (inside Icon Composer.app) renders any appearance from the command line; `actool` compiles `.icon` into `Assets.car` but exits 0 on errors and needs absolute paths.
 - Mohamed's icon style is Dark (`AppleIconAppearanceTheme = RegularDark`), so `NSWorkspace` icons on this Mac render the dark variant: black background. Use `ictool --rendition Default` to see the default look.
+- To read what VoiceOver sees, walk the app's `AXUIElement` tree (`AXUIElementCreateApplication`, `kAXChildrenAttribute`, `AXUIElementCopyActionNames`); it works for the open menu bar panel too.
 - A menu-bar-only (`.accessory`) app's Settings window stays inactive (grey traffic lights). `SettingsView` switches to `.regular` while it's open and back on close.
 - When AirPods connect, macOS moves output, input **and alerts** to them in the same second (seen with `steadio watch`, S-13), and moves all three back on disconnect. That's the core problem Steadio solves.

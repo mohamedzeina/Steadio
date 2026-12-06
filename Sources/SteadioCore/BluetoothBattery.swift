@@ -17,6 +17,16 @@ public struct BatteryLevels: Sendable, Equatable {
 
     public var isEmpty: Bool { left == nil && right == nil && chargingCase == nil && main == nil }
 
+    /// For VoiceOver: "Battery: left 86%, right 87%, case 19%".
+    public var spokenDescription: String {
+        let parts = [("left", left), ("right", right), ("battery", main), ("case", chargingCase)]
+            .compactMap { name, level in level.map { "\(name) \($0)%" } }
+        guard !parts.isEmpty else { return "" }
+        return main != nil && left == nil && right == nil
+            ? "Battery \(main!)%" + (chargingCase.map { ", case \($0)%" } ?? "")
+            : "Battery: " + parts.joined(separator: ", ")
+    }
+
     /// The lowest level among the buds (or the single level), for warnings.
     public var lowest: Int? { [left, right, main].compactMap { $0 }.min() }
 }

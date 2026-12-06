@@ -21,6 +21,11 @@ final class SwitchHUD {
         }
         panel.alphaValue = 1
         panel.orderFrontRegardless()
+        // The panel is visual only; VoiceOver hears the switch instead.
+        NSAccessibility.post(element: NSApp as Any, notification: .announcementRequested, userInfo: [
+            .announcement: "Output: \(device.name)",
+            .priority: NSAccessibilityPriorityLevel.high.rawValue,
+        ])
         self.panel = panel
 
         hide?.cancel()

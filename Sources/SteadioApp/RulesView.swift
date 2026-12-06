@@ -18,6 +18,7 @@ struct RulesTab: View {
                             .font(.title3)
                             .foregroundStyle(.secondary)
                             .frame(width: 30)
+                            .accessibilityHidden(true)
                         VStack(alignment: .leading, spacing: 2) {
                             Text("No rules yet")
                             Text("For example: when Zoom is running, use your headset; when your desk display is connected, use its speakers.")
@@ -109,14 +110,7 @@ private struct RuleRow: View {
             }
             .foregroundStyle(.secondary)
 
-            Toggle("Enabled", isOn: Binding(
-                get: { rule.isEnabled },
-                set: { on in
-                    if let i = state.settings.rules.firstIndex(where: { $0.id == rule.id }) {
-                        state.settings.rules[i].isEnabled = on
-                    }
-                }
-            ))
+            Toggle("Enabled", isOn: Binding(get: { rule.isEnabled }, set: setEnabled))
             .labelsHidden()
             .toggleStyle(.switch)
             .controlSize(.small)
@@ -126,6 +120,27 @@ private struct RuleRow: View {
             Button("Edit…", action: edit)
             Button("Delete", role: .destructive) { state.settings.rules.removeAll { $0.id == rule.id } }
         }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Rule \(index + 1): when \(rule.condition.summary)")
+        .accessibilityValue("\(devicesSummary). \(rule.isEnabled ? "On" : "Off")")
+        .accessibilityActions {
+            Button("Edit", action: edit)
+            Button(rule.isEnabled ? "Turn off" : "Turn on") { setEnabled(!rule.isEnabled) }
+            if index > 0 { Button("Check earlier") { moveTo(index - 1) } }
+            if index < count - 1 { Button("Check later") { moveTo(index + 1) } }
+            Button("Delete") { state.settings.rules.removeAll { $0.id == rule.id } }
+        }
+    }
+
+    private func setEnabled(_ on: Bool) {
+        if let i = state.settings.rules.firstIndex(where: { $0.id == rule.id }) {
+            state.settings.rules[i].isEnabled = on
+        }
+    }
+
+    private func moveTo(_ target: Int) {
+        let rule = state.settings.rules.remove(at: index)
+        state.settings.rules.insert(rule, at: target)
     }
 
     private var devicesSummary: String {
@@ -138,8 +153,7 @@ private struct RuleRow: View {
 
     private func arrow(_ symbol: String, to target: Int, disabled: Bool, help: String) -> some View {
         Button {
-            let rule = state.settings.rules.remove(at: index)
-            state.settings.rules.insert(rule, at: target)
+            moveTo(target)
         } label: {
             Image(systemName: symbol)
                 .font(.caption.weight(.semibold))
@@ -170,6 +184,7 @@ private struct ConditionIcon: View {
             }
         }
         .frame(width: 30, height: 30)
+        .accessibilityHidden(true)
     }
 }
 

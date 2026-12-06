@@ -60,4 +60,10 @@ import Testing
         #expect(BatteryLevels(left: 40, right: 12, chargingCase: 3).lowest == 12)
         #expect(BatteryLevels(main: 55).lowest == 55)
     }
+
+    @Test func spokenDescription() {
+        #expect(BatteryLevels(left: 86, right: 87, chargingCase: 19).spokenDescription == "Battery: left 86%, right 87%, case 19%")
+        #expect(BatteryLevels(main: 40).spokenDescription == "Battery 40%")
+        #expect(BatteryLevels().spokenDescription == "")
+    }
 }
