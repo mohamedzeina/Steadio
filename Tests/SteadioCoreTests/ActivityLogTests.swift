@@ -39,7 +39,7 @@ import Testing
     @Test func reportsWhatMacOSAndYouDid() async throws {
         let system = FakeAudioSystem(devices: [Fixtures.speakers, Fixtures.mic],
                                      defaults: DefaultDevices(output: Fixtures.speakers.uid, input: Fixtures.mic.uid))
-        let switcher = AutoSwitcher(audio: system, settle: .milliseconds(30)) {
+        let switcher = AutoSwitcher(audio: system, settle: .milliseconds(300)) {
             Priorities(output: [Fixtures.speakers.uid], input: [Fixtures.mic.uid])
         }
         var seen: [AutoSwitcher.Sighting] = []
@@ -48,15 +48,20 @@ import Testing
         try await Task.sleep(for: .milliseconds(300))
 
         // AirPods connect and macOS moves output there while settling.
+        // The two events queue in order, so the switch always lands
+        // inside the settle window, however slow the machine.
         system.connect(Fixtures.airPodsOut)
-        try await Task.sleep(for: .milliseconds(10))
         system.simulateSystemSwitch(.output, to: Fixtures.airPodsOut.uid)
-        try await Task.sleep(for: .milliseconds(300))
+        try await waitUntil { !seen.isEmpty }
         #expect(seen.first == .init(role: .output, uid: Fixtures.airPodsOut.uid, source: .macOS))
 
-        // Later, a quiet change is yours.
+        // Once settled, Steadio puts the speakers back...
+        try await waitUntil { (try? system.defaults().output) == Fixtures.speakers.uid }
+        #expect(try system.defaults().output == Fixtures.speakers.uid)
+
+        // ...and a later, quiet change is yours.
         system.simulateSystemSwitch(.output, to: Fixtures.airPodsOut.uid)
-        try await Task.sleep(for: .milliseconds(50))
+        try await waitUntil { seen.last?.source == .you }
         #expect(seen.last == .init(role: .output, uid: Fixtures.airPodsOut.uid, source: .you))
         switcher.stop()
     }

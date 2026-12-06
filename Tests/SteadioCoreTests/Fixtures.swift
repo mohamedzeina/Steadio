@@ -13,3 +13,15 @@ enum Fixtures {
 
     static let all = [speakers, mic, airPodsOut, airPodsIn, usbMic]
 }
+
+/// Wait until `condition` holds, checking every 10 ms, for up to `timeout`.
+/// Tests that wait on the switcher's tasks use this instead of a fixed
+/// sleep, which can be too short on a busy CI runner.
+@MainActor
+func waitUntil(timeout: Duration = .seconds(5), _ condition: () -> Bool) async throws {
+    let clock = ContinuousClock()
+    let deadline = clock.now + timeout
+    while !condition(), clock.now < deadline {
+        try await Task.sleep(for: .milliseconds(10))
+    }
+}
