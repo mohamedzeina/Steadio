@@ -6,7 +6,7 @@ A macOS menu bar app that keeps your audio devices where you want them.
 
 macOS picks audio devices for you, and it often picks wrong. Connect AirPods and your mic switches to their low-quality one, which also drops your music to call quality. Wake the Mac and the output jumps to a monitor's speakers. Join a call and the headset you wanted isn't selected. Steadio lets you choose which devices to use and when, and keeps them that way.
 
-<p align="center"><img src="Design/demo.gif" width="720" alt="The Steadio menu showing the output and input in use and why, then the General and Devices tabs of Settings"></p>
+<p align="center"><img src="Design/demo.gif" width="800" alt="The Steadio menu showing the output and input in use and why, then the General and Devices tabs of Settings"></p>
 
 - [What it does](#what-it-does)
 - [Install](#install)
