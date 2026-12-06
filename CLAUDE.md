@@ -10,7 +10,7 @@ Steadio is a macOS menu bar app that keeps audio devices where the user wants th
   - S-22 Open at Login: from `build/Steadio.app`, turn it on in Settings → General, confirm Steadio appears in System Settings → General → Login Items, turn it off.
   - S-60 notifications: turn on "Notify when switching" in Settings → General, allow notifications, connect AirPods: one notification with what moved and why.
   - S-61 cycle-outputs shortcut: pick ⌃⌥O under "Cycle outputs" in Settings → General, press it: output moves to the next device and a glass panel names it.
-- **Next for Claude:** S-62 first-run onboarding. S-64 accessibility is done (checked through the accessibility tree).
+- **Next for Claude:** S-62 first-run onboarding. S-64 accessibility is done (checked with VoiceOver).
 - **Open decision for Mohamed:** S-65 Shortcuts/Spotlight actions need Xcode's App Intents metadata step, which SwiftPM builds skip, so they wouldn't appear in Shortcuts. It means adding an Xcode project; suggested to revisit with S-70 distribution.
 - **Skipped:** S-54 Wi-Fi condition (needs Location Services; the display condition covers most cases).
 
