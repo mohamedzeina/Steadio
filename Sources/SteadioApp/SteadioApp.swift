@@ -58,8 +58,23 @@ struct MenuBarIcon: View {
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationWillFinishLaunching(_ notification: Notification) {
+        // Two copies would fight over the same devices, so a second one leaves.
+        if let other = Self.otherInstance() {
+            other.activate()
+            exit(0)
+        }
         // Inside Steadio.app, LSUIElement already keeps it out of the Dock.
         // This does the same when the binary is run straight from .build.
         NSApp.setActivationPolicy(.accessory)
+    }
+
+    /// Another running Steadio.app, if there is one. A copy pointed at test
+    /// settings (`STEADIO_SETTINGS`) may run alongside, for checks.
+    private static func otherInstance() -> NSRunningApplication? {
+        guard ProcessInfo.processInfo.environment["STEADIO_SETTINGS"] == nil,
+              let id = Bundle.main.bundleIdentifier else { return nil }
+        let me = ProcessInfo.processInfo.processIdentifier
+        return NSRunningApplication.runningApplications(withBundleIdentifier: id)
+            .first { $0.processIdentifier != me && !$0.isTerminated }
     }
 }
