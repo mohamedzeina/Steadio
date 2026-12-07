@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Steadio's update feed for Sparkle (S-72). scripts/release.sh adds
+     each release below the marker; push it only after the DMG is up. -->
+<rss version="2.0" xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle">
+    <channel>
+        <title>Steadio</title>
+        <link>https://github.com/mohamedzeina/Steadio</link>
+        <description>Updates for Steadio</description>
+        <language>en</language>
+        <!-- releases -->
+    </channel>
+</rss>
