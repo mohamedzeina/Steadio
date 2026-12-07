@@ -68,18 +68,21 @@ public struct Settings: Sendable, Equatable, Codable {
     }
 
     /// Settings saved by an older Steadio lack newer keys; those take
-    /// their defaults instead of failing the whole file.
+    /// their defaults instead of failing the whole file. Settings saved by
+    /// a newer one can hold values this version doesn't know (an icon
+    /// style, a shortcut, a kind of rule): those fall back or are dropped,
+    /// and everything else is kept.
     public init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         let defaults = Settings()
         priorities = try container.decodeIfPresent(Priorities.self, forKey: .priorities) ?? defaults.priorities
         deviceNames = try container.decodeIfPresent([String: String].self, forKey: .deviceNames) ?? defaults.deviceNames
-        menuBarIcon = try container.decodeIfPresent(MenuBarIconStyle.self, forKey: .menuBarIcon) ?? defaults.menuBarIcon
+        menuBarIcon = (try? container.decodeIfPresent(MenuBarIconStyle.self, forKey: .menuBarIcon)) ?? defaults.menuBarIcon
         autoSwitch = try container.decodeIfPresent(Bool.self, forKey: .autoSwitch) ?? defaults.autoSwitch
         ignored = try container.decodeIfPresent(Priorities.self, forKey: .ignored) ?? defaults.ignored
-        rules = try container.decodeIfPresent([Rule].self, forKey: .rules) ?? defaults.rules
+        rules = try container.decodeIfPresent([Lossy<Rule>].self, forKey: .rules)?.compactMap(\.value) ?? defaults.rules
         notifications = try container.decodeIfPresent(Bool.self, forKey: .notifications) ?? defaults.notifications
-        cycleShortcut = try container.decodeIfPresent(CycleShortcut.self, forKey: .cycleShortcut) ?? defaults.cycleShortcut
+        cycleShortcut = (try? container.decodeIfPresent(CycleShortcut.self, forKey: .cycleShortcut)) ?? defaults.cycleShortcut
         // Anyone who saved settings before setup existed has used Steadio
         // already, so they don't get the welcome.
         setUpDone = try container.decodeIfPresent(Bool.self, forKey: .setUpDone) ?? true
@@ -206,5 +209,14 @@ public struct SettingsStore: Sendable {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
         try encoder.encode(settings).write(to: url, options: .atomic)
+    }
+}
+
+/// Decodes a value if it can and gives nil otherwise, so one entry a
+/// newer Steadio wrote doesn't fail the whole list.
+private struct Lossy<Value: Decodable>: Decodable {
+    let value: Value?
+    init(from decoder: any Decoder) throws {
+        value = try? Value(from: decoder)
     }
 }

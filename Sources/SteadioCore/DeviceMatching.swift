@@ -40,6 +40,10 @@ public func findDevice(
     switch partial.count {
     case 1: return .success(partial[0])
     case 0: return .failure(.noMatch(query: query, role: role))
-    default: return .failure(.ambiguous(query: query, candidates: partial.map(\.name)))
+    default:
+        // Names tell them apart unless two are the same; then only UIDs do.
+        let names = partial.map(\.name)
+        let distinct = Set(names).count == names.count
+        return .failure(.ambiguous(query: query, candidates: distinct ? names : partial.map(\.uid)))
     }
 }

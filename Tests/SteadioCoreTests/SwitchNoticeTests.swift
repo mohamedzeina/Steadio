@@ -24,7 +24,7 @@ import Testing
         let n = notice([.init(role: .output, uid: "air:out", rank: -1, succeeded: true, cause: cause),
                         .init(role: .input, uid: "air:in", rank: -1, succeeded: true, cause: cause)])
         #expect(n?.title == "Using AirPods Pro for output and input")
-        #expect(n?.body == "Zoom.us is running, so your rule applies.")
+        #expect(n?.body == "zoom.us is running, so your rule applies.")
     }
 
     @Test func differentDevicesAreListed() {

@@ -33,7 +33,9 @@ public struct SwitchNotice: Sendable, Equatable {
             guard let from, from != device else { return why }
             return "macOS switched to \(from). " + why
         case let .rule(summary):
-            return "\(summary.prefix(1).uppercased() + summary.dropFirst()), so your rule applies."
+            // The summary starts with an app or display name, whose
+            // casing is its own ("iTerm", "zoom.us").
+            return "\(summary), so your rule applies."
         case .fallback:
             guard let from else { return "Your ranked devices can't be used right now." }
             return "\(from) can't be used right now."

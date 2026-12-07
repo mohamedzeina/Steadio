@@ -16,6 +16,14 @@ public struct Priorities: Sendable, Equatable, Codable {
         self.systemOutput = systemOutput
     }
 
+    /// A role missing from the file (written by another version) is empty.
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        output = try container.decodeIfPresent([String].self, forKey: .output) ?? []
+        input = try container.decodeIfPresent([String].self, forKey: .input) ?? []
+        systemOutput = try container.decodeIfPresent([String].self, forKey: .systemOutput) ?? []
+    }
+
     public subscript(role: DefaultRole) -> [String] {
         get {
             switch role {
