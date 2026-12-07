@@ -22,7 +22,8 @@ let command = arguments.isEmpty ? "help" : arguments.removeFirst()
 do {
     switch command {
     case "list":
-        try list(json: arguments.contains("--json"))
+        guard arguments.isEmpty || arguments == ["--json"] else { fail("usage: steadio list [--json]") }
+        try list(json: arguments == ["--json"])
     case "defaults":
         try showDefaults()
     case "set":
@@ -75,6 +76,9 @@ func showDefaults() throws {
 }
 
 func set(_ arguments: [String]) throws {
+    if let first = arguments.first, DefaultRole(label: first) == nil {
+        fail("'\(first)' isn't a role; use output, input or alerts")
+    }
     guard arguments.count >= 2, let role = DefaultRole(label: arguments[0]) else {
         fail("usage: steadio set <output|input|alerts> <device>")
     }
@@ -108,6 +112,7 @@ func watch() async throws {
 
     print("Watching audio devices. Press Ctrl-C to stop.")
     print("output: \(name(current.output)) · input: \(name(current.input)) · alerts: \(name(current.systemOutput))\n")
+    fflush(stdout) // show the header now, even when piped
 
     for await event in audio.events() {
         // Milliseconds, to measure how soon macOS switches after a device

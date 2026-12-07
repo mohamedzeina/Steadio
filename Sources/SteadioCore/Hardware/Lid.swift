@@ -35,8 +35,9 @@ public final class LidMonitor: @unchecked Sendable {
     public init(onChange: @escaping @Sendable (_ closed: Bool) -> Void) {
         self.onChange = onChange
         let root = IOServiceGetMatchingService(kIOMainPortDefault, IOServiceMatching("IOPMrootDomain"))
-        guard root != IO_OBJECT_NULL, let port = IONotificationPortCreate(kIOMainPortDefault) else { return }
+        guard root != IO_OBJECT_NULL else { return }
         defer { IOObjectRelease(root) }
+        guard let port = IONotificationPortCreate(kIOMainPortDefault) else { return }
         self.port = port
         IONotificationPortSetDispatchQueue(port, .main)
         let context = Unmanaged.passUnretained(self).toOpaque()

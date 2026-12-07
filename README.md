@@ -46,6 +46,10 @@ Requires macOS 14 or later, on Apple silicon or Intel.
 3. Open Steadio. macOS says it can't check it for malicious software. Click **Done**.
 4. Open **System Settings → Privacy & Security**, scroll down to Security and click **Open Anyway** next to "Steadio was blocked". Confirm with your password.
 
+On macOS 14, steps 3 and 4 are simpler: Control-click Steadio in Applications, choose **Open**, then **Open** again.
+
+Open Steadio from Applications, not from the disk image: macOS remembers where Open at Login starts it from.
+
 You only do steps 3 and 4 once. macOS asks because Steadio isn't notarized: that needs a paid Apple Developer account. The code is all here, and you can [build it yourself](#building-from-source) instead.
 
 If you prefer Terminal, this does the same as steps 3 and 4:

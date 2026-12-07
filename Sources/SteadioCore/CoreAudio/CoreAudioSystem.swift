@@ -24,7 +24,7 @@ public final class CoreAudioSystem: Sendable {
     private func defaultUID(_ role: DefaultRole) throws -> String? {
         let id = try readValue(
             systemObject, role.selector, initial: AudioObjectID(kAudioObjectUnknown),
-            operation: "read the default \(role.rawValue) device"
+            operation: "read the default \(role.label.lowercased()) device"
         )
         guard id != kAudioObjectUnknown else { return nil }
         return try readString(id, kAudioDevicePropertyDeviceUID, operation: "read the default device's UID")
@@ -46,7 +46,7 @@ public final class CoreAudioSystem: Sendable {
         var value = id
         try check(
             AudioObjectSetPropertyData(systemObject, &address, 0, nil, UInt32(MemoryLayout<AudioObjectID>.size), &value),
-            "set the default \(role.rawValue) device"
+            "set the default \(role.label.lowercased()) device"
         )
     }
 

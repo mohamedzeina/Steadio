@@ -20,7 +20,7 @@ public enum AudioSystemError: Error, Equatable, CustomStringConvertible {
         case let .deviceNotFound(uid):
             "no audio device with UID \(uid)"
         case let .unsupported(device, role):
-            "\(device) can't be used as the \(role.rawValue) device"
+            "\(device) can't be used as the \(role.label.lowercased()) device"
         }
     }
 }
