@@ -123,7 +123,7 @@ public enum PolicyEngine {
             // Only inputs go dead (the built-in mic with the lid closed);
             // a speaker on the same device still plays.
             let dead = role.direction == .input ? unavailable : []
-            let present = Set(devices.filter { $0.supports(role.direction) && !dead.contains($0.uid) }.map(\.uid))
+            let present = Set(devices.filter { $0.canBeDefault(role) && !dead.contains($0.uid) }.map(\.uid))
             if let match = rules.match(role, context: context, usable: present) {
                 return .rule(uid: match.uid, ruleID: match.rule.id)
             }
@@ -148,7 +148,7 @@ public enum PolicyEngine {
             default: 0
             }
         }
-        let candidates = devices.filter { $0.supports(role.direction) }
+        let candidates = devices.filter { $0.canBeDefault(role) }
         return candidates.enumerated()
             .min { (preference($0.element), $0.offset) < (preference($1.element), $1.offset) }?
             .element.uid
@@ -159,7 +159,7 @@ public enum PolicyEngine {
     /// ranked are never chosen.
     static func choose(_ role: DefaultRole, devices: [AudioDevice], ranked: [String]) -> Choice {
         guard !ranked.isEmpty else { return .noPriorities }
-        let usable = Set(devices.filter { $0.supports(role.direction) }.map(\.uid))
+        let usable = Set(devices.filter { $0.canBeDefault(role) }.map(\.uid))
         guard let rank = ranked.firstIndex(where: usable.contains) else {
             return .noRankedDeviceConnected
         }

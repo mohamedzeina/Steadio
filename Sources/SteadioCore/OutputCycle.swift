@@ -10,7 +10,7 @@ public enum OutputCycle {
         priorities: Priorities,
         ignored: Priorities = Priorities()
     ) -> AudioDevice? {
-        let outputs = devices.filter { $0.supports(.output) && !ignored.output.contains($0.uid) }
+        let outputs = devices.filter { $0.canBeDefault(.output) && !ignored.output.contains($0.uid) }
         let ranked = priorities.output.compactMap { uid in outputs.first { $0.uid == uid } }
         let order = ranked + outputs.filter { !priorities.output.contains($0.uid) }
         guard !order.isEmpty else { return nil }

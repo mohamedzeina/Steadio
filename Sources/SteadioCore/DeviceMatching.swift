@@ -26,7 +26,7 @@ public func findDevice(
     for role: DefaultRole
 ) -> Result<AudioDevice, DeviceMatchError> {
     let query = query.trimmingCharacters(in: .whitespaces)
-    let candidates = devices.filter { $0.supports(role.direction) }
+    let candidates = devices.filter { $0.canBeDefault(role) }
 
     if let byUID = candidates.first(where: { $0.uid == query }) {
         return .success(byUID)

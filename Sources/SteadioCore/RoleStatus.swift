@@ -26,6 +26,10 @@ public struct RoleStatus: Sendable, Equatable {
         /// The device in use is a stand-in: your ranked devices, and the
         /// one in use before, can't be used right now (lid closed, S-43).
         case fallback
+        /// Steadio moved to this device because the one before,
+        /// `movedOff`, couldn't or mustn't be used (ignored, or the mic
+        /// with the lid closed).
+        case standIn(movedOff: String)
         /// A rule chose this device; `summary` is its condition, like
         /// "Zoom is running" (M5).
         case rule(summary: String)
@@ -51,6 +55,7 @@ public struct RoleStatus: Sendable, Equatable {
             "Something keeps switching this · retrying at \(until.formatted(date: .omitted, time: .shortened))"
         case .off: "Automatic switching is off"
         case .fallback: "Stand-in · your ranked devices can't be used"
+        case let .standIn(movedOff): "Stand-in · moved off \(movedOff)"
         case let .rule(summary): "Rule · \(summary)"
         case let .ruleWants(preferred, summary): "\(summary) · rule wants \(preferred)"
         }
@@ -73,7 +78,8 @@ public struct RoleStatus: Sendable, Equatable {
         unavailable: Set<String> = [],
         ignored: [String] = [],
         rules: [Rule] = [],
-        context: RuleContext = RuleContext()
+        context: RuleContext = RuleContext(),
+        standIn: AutoSwitcher.StandIn? = nil
     ) {
         let current = defaults[role]
         deviceName = current.map { uid in devices.first { $0.uid == uid }?.name ?? uid }
@@ -93,7 +99,7 @@ public struct RoleStatus: Sendable, Equatable {
             reason = .manualPick
             return
         }
-        let present = Set(devices.filter { $0.supports(role.direction) && !unavailable.contains($0.uid) }.map(\.uid))
+        let present = Set(devices.filter { $0.canBeDefault(role) && !unavailable.contains($0.uid) }.map(\.uid))
         if let match = rules.match(role, context: context, usable: present) {
             let summary = match.rule.condition.summary
             reason = match.uid == current
@@ -102,7 +108,13 @@ public struct RoleStatus: Sendable, Equatable {
             return
         }
         let usable = devices.filter { !unavailable.contains($0.uid) && !ignored.contains($0.uid) }
-        switch PolicyEngine.choose(role, devices: usable, ranked: priorities[role]) {
+        let choice = PolicyEngine.choose(role, devices: usable, ranked: priorities[role])
+        // Steadio's own stand-in, unless a ranked device is back to use.
+        if let standIn, standIn.uid == current, choice.uid == nil, let replaced = standIn.replaced {
+            reason = .standIn(movedOff: devices.first { $0.uid == replaced }?.name ?? replaced)
+            return
+        }
+        switch choice {
         case .noPriorities:
             reason = .macOSChoice
         case .noRankedDeviceConnected, .fallback, .rule:

@@ -110,6 +110,10 @@ public final class AutoSwitcher {
     @ObservationIgnored private let settle: Duration
     @ObservationIgnored private var listening: Task<Void, Never>?
     @ObservationIgnored private var pending: Task<Void, Never>?
+    /// Whether the settle in progress follows a device connecting or
+    /// disconnecting. Corrections then are routine (macOS moves to every
+    /// new headset), so they don't count toward the flip-flop guard.
+    @ObservationIgnored private var settlingAfterDeviceChange = false
     /// Applies scheduled for when a role's back-off ends.
     @ObservationIgnored private var backOffTimers: [DefaultRole: Task<Void, Never>] = [:]
     /// Events handled so far, so tests can wait for the switcher to catch up.
@@ -186,6 +190,7 @@ public final class AutoSwitcher {
         listening = nil
         pending = nil
         backOffTimers = [:]
+        settlingAfterDeviceChange = false
     }
 
     /// Something happened that may have changed which devices are around,
@@ -199,8 +204,11 @@ public final class AutoSwitcher {
             // (a rule's context changing, resume, a settings edit) leaves
             // it running, so macOS's switches that follow are still seen
             // as macOS's rather than as your picks.
-            self?.pending = nil
-            self?.applyNow()
+            guard let self else { return }
+            pending = nil
+            let routine = settlingAfterDeviceChange
+            settlingAfterDeviceChange = false
+            apply(countingCorrections: !routine)
         }
     }
 
@@ -232,6 +240,20 @@ public final class AutoSwitcher {
     /// with a manual pick alone. Returns what it changed.
     @discardableResult
     public func applyNow() -> [Action] {
+        apply(countingCorrections: true)
+    }
+
+    /// A device Steadio moved to because the one in use couldn't be (or
+    /// mustn't be) used, and the device it moved off.
+    public struct StandIn: Sendable, Equatable {
+        public let uid: String
+        public let replaced: String?
+    }
+
+    /// Stand-ins Steadio chose that are still in use, per role.
+    public private(set) var standIns: [DefaultRole: StandIn] = [:]
+
+    private func apply(countingCorrections: Bool) -> [Action] {
         guard !isPaused() else { return [] }
         // A pick of a device that can't be used (the built-in mic with the
         // lid closed) ends: you can't have meant a dead mic.
@@ -246,7 +268,7 @@ public final class AutoSwitcher {
         backedOff = backedOff.filter { $0.value > now() }
         let actions = plan.changes(from: current)
             .filter { manualPicks[$0.role] == nil && !isBackedOff($0.role) }
-            .filter { allowCorrection(of: $0.role) }
+            .filter { !countingCorrections || allowCorrection(of: $0.role) }
             .map { change in
                 let rank: Int
                 let cause: Cause
@@ -266,6 +288,9 @@ public final class AutoSwitcher {
                 expected[change.role] = change.uid
                 let succeeded = (try? audio.setDefault(change.role, to: change.uid)) != nil
                 if !succeeded { expected[change.role] = nil }
+                if succeeded {
+                    standIns[change.role] = cause == .fallback ? StandIn(uid: change.uid, replaced: current[change.role]) : nil
+                }
                 return Action(role: change.role, uid: change.uid, rank: rank, succeeded: succeeded, cause: cause,
                               from: current[change.role])
             }
@@ -307,11 +332,14 @@ public final class AutoSwitcher {
             // A manual pick lasts until its device goes away.
             let connected = Set(devices.map(\.uid))
             manualPicks = manualPicks.filter { connected.contains($0.value) }
+            settlingAfterDeviceChange = true
             scheduleApply()
 
         case let .defaultsChanged(new):
             let changed = DefaultRole.allCases.filter { new[$0] != known[$0] }
             known = new
+            // A stand-in ends once something else is in use.
+            standIns = standIns.filter { new[$0.key] == $0.value.uid }
             let settling = pending != nil
             // Steadio's own switch can show up merged into another event,
             // or after a later apply already saw it: either way it's done.

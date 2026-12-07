@@ -39,7 +39,7 @@ public final class FakeAudioSystem: AudioSystem, @unchecked Sendable {
             guard let device = connected.first(where: { $0.uid == uid }) else {
                 throw AudioSystemError.deviceNotFound(uid)
             }
-            guard device.supports(role.direction) else {
+            guard device.canBeDefault(role) else {
                 throw AudioSystemError.unsupported(device: device.name, role: role)
             }
             guard current[role] != uid else { return nil }
@@ -83,7 +83,7 @@ public final class FakeAudioSystem: AudioSystem, @unchecked Sendable {
             connected.removeAll { $0.uid == uid }
             var changed = false
             for role in DefaultRole.allCases where current[role] == uid {
-                current[role] = connected.first { $0.supports(role.direction) }?.uid
+                current[role] = connected.first { $0.canBeDefault(role) }?.uid
                 changed = true
             }
             return (connected, changed ? current : nil)

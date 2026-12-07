@@ -200,7 +200,8 @@ final class AppState {
                    paused: isPaused, enabled: settings.autoSwitch, manualPick: manualPicks[role],
                    backedOffUntil: switcher.isBackedOff(role) ? switcher.backedOff[role] : nil,
                    unavailable: unavailable, ignored: settings.ignored[role],
-                   rules: settings.rules, context: ruleContext.context)
+                   rules: settings.rules, context: ruleContext.context,
+                   standIn: switcher.standIns[role])
     }
 
     /// Start listening. Safe to call more than once.

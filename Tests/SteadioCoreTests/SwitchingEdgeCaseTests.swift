@@ -220,4 +220,105 @@ import Testing
         #expect(try system.defaults().input == Fixtures.airPodsIn.uid)
         #expect(sightings == [.init(role: .input, uid: Fixtures.airPodsIn.uid, source: .you)])
     }
+
+    // MARK: Flaky reconnects aren't a fight
+
+    /// AirPods that drop and reconnect several times a minute: macOS moves
+    /// the mic to them each time and Steadio moves it back. That's
+    /// routine, not something fighting Steadio, so no back-off.
+    @Test func reconnectingAirPodsDontTriggerTheBackOff() async throws {
+        let system = FakeAudioSystem(
+            devices: [Fixtures.speakers, Fixtures.usbMic],
+            defaults: DefaultDevices(output: Fixtures.speakers.uid, input: Fixtures.usbMic.uid)
+        )
+        let switcher = AutoSwitcher(audio: system, settle: .milliseconds(30)) {
+            Priorities(input: [Fixtures.usbMic.uid])
+        }
+        switcher.start()
+        defer { switcher.stop() }
+        try await waitForSettle(switcher, system)
+
+        for _ in 0..<6 {
+            system.connect(Fixtures.airPodsIn)
+            system.simulateSystemSwitch(.input, to: Fixtures.airPodsIn.uid)
+            try await waitForSettle(switcher, system)
+            #expect(try system.defaults().input == Fixtures.usbMic.uid)
+            system.disconnect(Fixtures.airPodsIn.uid)
+            try await waitForSettle(switcher, system)
+        }
+        #expect(!switcher.isBackedOff(.input))
+    }
+
+    // MARK: Stand-ins in the menu
+
+    /// The output in use is ignored and nothing ranked is connected, so
+    /// Steadio moves to a stand-in. The menu says so, and names the device
+    /// it moved off, rather than "macOS's choice".
+    @Test func statusNamesTheDeviceAStandInReplaced() throws {
+        let system = FakeAudioSystem(
+            devices: [Fixtures.speakers, Fixtures.mic, Fixtures.monitorLeft],
+            defaults: DefaultDevices(output: Fixtures.monitorLeft.uid, input: Fixtures.mic.uid)
+        )
+        let priorities = Priorities(output: [Fixtures.airPodsOut.uid])
+        let switcher = AutoSwitcher(audio: system) { priorities }
+        switcher.ignored = { Priorities(output: [Fixtures.monitorLeft.uid]) }
+        #expect(switcher.applyNow().first?.cause == .fallback)
+        let standIn = try #require(switcher.standIns[.output])
+        #expect(standIn == .init(uid: Fixtures.speakers.uid, replaced: Fixtures.monitorLeft.uid))
+
+        let status = RoleStatus(.output, devices: try system.devices(), defaults: try system.defaults(),
+                                priorities: priorities, paused: false, ignored: [Fixtures.monitorLeft.uid],
+                                standIn: standIn)
+        #expect(status.reason == .standIn(movedOff: "LG Monitor"))
+        #expect(status.detail == "Stand-in · moved off LG Monitor")
+    }
+
+    /// Lid closed, nothing ranked for input: Steadio moves off the dead
+    /// mic, and the menu says so.
+    @Test func statusSaysStandInAfterTheLidWithNothingRanked() throws {
+        let system = FakeAudioSystem(
+            devices: [Fixtures.speakers, Fixtures.mic, Fixtures.airPodsIn],
+            defaults: DefaultDevices(output: Fixtures.speakers.uid, input: Fixtures.mic.uid)
+        )
+        let switcher = AutoSwitcher(audio: system) { Priorities() }
+        switcher.unavailable = { [closedLid] in closedLid }
+        switcher.applyNow()
+        #expect(try system.defaults().input == Fixtures.airPodsIn.uid)
+        let status = RoleStatus(.input, devices: try system.devices(), defaults: try system.defaults(),
+                                priorities: Priorities(), paused: false, unavailable: closedLid,
+                                standIn: switcher.standIns[.input])
+        #expect(status.reason == .standIn(movedOff: "MacBook Pro Microphone"))
+    }
+
+    /// Once something else is in use, the stand-in is over.
+    @Test func aStandInEndsWhenSomethingElseIsUsed() async throws {
+        let system = FakeAudioSystem(
+            devices: [Fixtures.speakers, Fixtures.mic, Fixtures.monitorLeft, Fixtures.monitorRight],
+            defaults: DefaultDevices(output: Fixtures.monitorLeft.uid, input: Fixtures.mic.uid)
+        )
+        let switcher = AutoSwitcher(audio: system, settle: .milliseconds(30)) { Priorities(output: [Fixtures.airPodsOut.uid]) }
+        switcher.ignored = { Priorities(output: [Fixtures.monitorLeft.uid]) }
+        switcher.start()
+        defer { switcher.stop() }
+        try await waitForSettle(switcher, system)
+        #expect(switcher.standIns[.output]?.uid == Fixtures.speakers.uid)
+
+        system.simulateSystemSwitch(.output, to: Fixtures.monitorRight.uid) // by hand
+        try await waitForSettle(switcher, system)
+        #expect(switcher.standIns[.output] == nil)
+    }
+
+    // MARK: Devices macOS won't take as a default
+
+    /// Some devices have output channels but macOS won't make them the
+    /// default. Ranked first, they're skipped, not set and failed.
+    @Test func devicesThatCantBeDefaultAreSkipped() {
+        let sink = AudioDevice(uid: "sink", name: "Capture Sink", transport: .virtual, inputChannels: 0, outputChannels: 2,
+                               notDefaultFor: [.output, .systemOutput])
+        let devices = [sink, Fixtures.speakers, Fixtures.mic]
+        let plan = PolicyEngine.plan(devices: devices, priorities: Priorities(output: [sink.uid, Fixtures.speakers.uid]))
+        #expect(plan.output == .use(uid: Fixtures.speakers.uid, rank: 1))
+        #expect(OutputCycle.next(after: Fixtures.speakers.uid, devices: devices, priorities: Priorities(), ignored: Priorities()) != sink)
+        #expect((try? findDevice("Capture", in: devices, for: .output).get()) == nil)
+    }
 }

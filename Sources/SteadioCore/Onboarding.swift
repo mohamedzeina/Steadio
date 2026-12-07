@@ -5,7 +5,7 @@ public enum Onboarding {
     /// mic. Never a Bluetooth headset (it lowers sound quality, S-42),
     /// an iPhone or a virtual device.
     public static func suggestedMic(in devices: [AudioDevice]) -> AudioDevice? {
-        let mics = devices.filter { $0.supports(.input) }
+        let mics = devices.filter { $0.canBeDefault(.input) }
         return mics.first { $0.transport == .builtIn }
             ?? mics.first { ![.bluetooth, .bluetoothLE, .continuityCamera, .virtual, .aggregate].contains($0.transport) }
     }
@@ -15,7 +15,7 @@ public enum Onboarding {
     /// nothing: ranking only the speakers would pull sound off headphones
     /// that connect later, so macOS keeps deciding until you rank more.
     public static func suggestedOutput(in devices: [AudioDevice]) -> AudioDevice? {
-        devices.filter { $0.supports(.output) }.first { $0.transport.isBluetooth }
+        devices.filter { $0.canBeDefault(.output) }.first { $0.transport.isBluetooth }
     }
 
     /// Settings after setup. The chosen output goes first and the Mac's

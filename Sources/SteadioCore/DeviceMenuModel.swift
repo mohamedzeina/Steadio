@@ -40,12 +40,12 @@ public final class DeviceMenuModel {
 
     /// Hardware devices that can fill `role`, in CoreAudio's order.
     public func hardware(for role: DefaultRole) -> [AudioDevice] {
-        devices.filter { $0.supports(role.direction) && !$0.transport.isVirtual }
+        devices.filter { $0.canBeDefault(role) && !$0.transport.isVirtual }
     }
 
     /// Virtual devices (Zoom, BlackHole, aggregates) that can fill `role`.
     public func virtual(for role: DefaultRole) -> [AudioDevice] {
-        devices.filter { $0.supports(role.direction) && $0.transport.isVirtual }
+        devices.filter { $0.canBeDefault(role) && $0.transport.isVirtual }
     }
 
     /// The connected device that's currently the default for `role`.

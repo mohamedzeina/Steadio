@@ -38,7 +38,7 @@ public final class CoreAudioSystem: Sendable {
         else {
             throw AudioSystemError.deviceNotFound(uid)
         }
-        guard device.supports(role.direction) else {
+        guard device.canBeDefault(role) else {
             throw AudioSystemError.unsupported(device: device.name, role: role)
         }
 
@@ -48,6 +48,12 @@ public final class CoreAudioSystem: Sendable {
             AudioObjectSetPropertyData(systemObject, &address, 0, nil, UInt32(MemoryLayout<AudioObjectID>.size), &value),
             "set the default \(role.label.lowercased()) device"
         )
+    }
+
+    /// The CoreAudio object IDs of the devices now, for listening to them;
+    /// empty if they can't be read.
+    func deviceObjectIDs() -> [AudioObjectID] {
+        (try? deviceIDs()) ?? []
     }
 
     private func deviceIDs() throws -> [AudioObjectID] {
@@ -60,12 +66,21 @@ public final class CoreAudioSystem: Sendable {
         let transportCode = (try? readValue(
             id, kAudioDevicePropertyTransportType, initial: UInt32(0), operation: "read a device's transport type"
         )) ?? 0
+        // Unreadable means allowed: only a clear "no" keeps a device out.
+        func allowed(_ selector: AudioObjectPropertySelector, _ scope: AudioObjectPropertyScope) -> Bool {
+            ((try? readValue(id, selector, scope: scope, initial: UInt32(1), operation: "read whether a device can be a default")) ?? 1) != 0
+        }
+        var notDefaultFor: Set<DefaultRole> = []
+        if !allowed(kAudioDevicePropertyDeviceCanBeDefaultDevice, kAudioObjectPropertyScopeOutput) { notDefaultFor.insert(.output) }
+        if !allowed(kAudioDevicePropertyDeviceCanBeDefaultDevice, kAudioObjectPropertyScopeInput) { notDefaultFor.insert(.input) }
+        if !allowed(kAudioDevicePropertyDeviceCanBeDefaultSystemDevice, kAudioObjectPropertyScopeOutput) { notDefaultFor.insert(.systemOutput) }
         return AudioDevice(
             uid: uid,
             name: name,
             transport: Transport(coreAudio: transportCode),
             inputChannels: channelCount(id, scope: kAudioObjectPropertyScopeInput),
-            outputChannels: channelCount(id, scope: kAudioObjectPropertyScopeOutput)
+            outputChannels: channelCount(id, scope: kAudioObjectPropertyScopeOutput),
+            notDefaultFor: notDefaultFor
         )
     }
 }

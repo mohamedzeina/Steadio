@@ -41,15 +41,21 @@ public struct AudioDevice: Sendable, Hashable, Identifiable, Codable {
     public let transport: Transport
     public let inputChannels: Int
     public let outputChannels: Int
+    /// Roles macOS won't take this device for, though it has channels in
+    /// that direction (some virtual and Continuity devices; CoreAudio's
+    /// "can be default device" properties).
+    public let notDefaultFor: Set<DefaultRole>
 
     public var id: String { uid }
 
-    public init(uid: String, name: String, transport: Transport, inputChannels: Int, outputChannels: Int) {
+    public init(uid: String, name: String, transport: Transport, inputChannels: Int, outputChannels: Int,
+                notDefaultFor: Set<DefaultRole> = []) {
         self.uid = uid
         self.name = name
         self.transport = transport
         self.inputChannels = inputChannels
         self.outputChannels = outputChannels
+        self.notDefaultFor = notDefaultFor
     }
 
     public func supports(_ direction: Direction) -> Bool {
@@ -57,6 +63,12 @@ public struct AudioDevice: Sendable, Hashable, Identifiable, Codable {
         case .output: outputChannels > 0
         case .input: inputChannels > 0
         }
+    }
+
+    /// Whether this device can be the default for `role`: it has channels
+    /// that way, and macOS allows it.
+    public func canBeDefault(_ role: DefaultRole) -> Bool {
+        supports(role.direction) && !notDefaultFor.contains(role)
     }
 }
 
