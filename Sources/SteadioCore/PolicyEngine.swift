@@ -90,9 +90,9 @@ public struct Plan: Sendable, Equatable {
 /// changes.
 public enum PolicyEngine {
     /// - Parameters:
-    ///   - unavailable: UIDs of devices that are connected but can't be
+    ///   - unavailable: UIDs of inputs that are connected but can't be
     ///     used right now, like the built-in mic with the lid closed
-    ///     (S-43). They're skipped as if disconnected.
+    ///     (S-43). They're skipped as if disconnected, for input only.
     ///   - ignored: per role, devices never to choose (S-35). Like
     ///     unavailable ones, but only for that role.
     ///   - rules: checked before the ranking; first match wins (M5).
@@ -112,11 +112,14 @@ public enum PolicyEngine {
         func decide(_ role: DefaultRole) -> Choice {
             // Rules first. A rule names its device on purpose, so the
             // ignore list doesn't apply, but a dead device still can't.
-            let present = Set(devices.filter { $0.supports(role.direction) && !unavailable.contains($0.uid) }.map(\.uid))
+            // Only inputs go dead (the built-in mic with the lid closed);
+            // a speaker on the same device still plays.
+            let dead = role.direction == .input ? unavailable : []
+            let present = Set(devices.filter { $0.supports(role.direction) && !dead.contains($0.uid) }.map(\.uid))
             if let match = rules.match(role, context: context, usable: present) {
                 return .rule(uid: match.uid, ruleID: match.rule.id)
             }
-            let blocked = unavailable.union(ignored[role])
+            let blocked = dead.union(ignored[role])
             let usable = devices.filter { !blocked.contains($0.uid) }
             let choice = choose(role, devices: usable, ranked: priorities[role])
             guard choice.uid == nil, let now = current[role], blocked.contains(now),

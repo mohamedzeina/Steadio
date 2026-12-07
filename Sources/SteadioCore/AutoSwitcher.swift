@@ -110,6 +110,8 @@ public final class AutoSwitcher {
     @ObservationIgnored private let settle: Duration
     @ObservationIgnored private var listening: Task<Void, Never>?
     @ObservationIgnored private var pending: Task<Void, Never>?
+    /// Applies scheduled for when a role's back-off ends.
+    @ObservationIgnored private var backOffTimers: [DefaultRole: Task<Void, Never>] = [:]
     /// Events handled so far, so tests can wait for the switcher to catch up.
     @ObservationIgnored private(set) var handledEvents = 0
     /// Waiting for things to go quiet before applying.
@@ -153,9 +155,12 @@ public final class AutoSwitcher {
         if let role {
             backedOff[role] = nil
             corrections[role] = nil
+            backOffTimers.removeValue(forKey: role)?.cancel()
         } else {
             backedOff = [:]
             corrections = [:]
+            backOffTimers.values.forEach { $0.cancel() }
+            backOffTimers = [:]
         }
         applyNow()
     }
@@ -177,8 +182,10 @@ public final class AutoSwitcher {
     public func stop() {
         listening?.cancel()
         pending?.cancel()
+        backOffTimers.values.forEach { $0.cancel() }
         listening = nil
         pending = nil
+        backOffTimers = [:]
     }
 
     /// Something happened that may have changed which devices are around,
@@ -188,6 +195,11 @@ public final class AutoSwitcher {
         pending = Task { [weak self, settle] in
             try? await Task.sleep(for: settle)
             guard !Task.isCancelled else { return }
+            // Only the settle itself ends settling. An apply in between
+            // (a rule's context changing, resume, a settings edit) leaves
+            // it running, so macOS's switches that follow are still seen
+            // as macOS's rather than as your picks.
+            self?.pending = nil
             self?.applyNow()
         }
     }
@@ -208,10 +220,11 @@ public final class AutoSwitcher {
     /// with a manual pick alone. Returns what it changed.
     @discardableResult
     public func applyNow() -> [Action] {
-        // Applying now makes a scheduled apply pointless.
-        pending?.cancel()
-        pending = nil
         guard !isPaused() else { return [] }
+        // A pick of a device that can't be used (the built-in mic with the
+        // lid closed) ends: you can't have meant a dead mic.
+        let dead = unavailable()
+        manualPicks = manualPicks.filter { $0.key.direction != .input || !dead.contains($0.value) }
         guard let devices = try? audio.devices(), let current = try? audio.defaults() else { return [] }
         known = current
         let plan = PolicyEngine.plan(devices: devices, priorities: priorities(),
@@ -261,8 +274,11 @@ public final class AutoSwitcher {
             corrections[role] = nil
             onBackOff?(role, time.addingTimeInterval(flipFlop.backOff))
             // Try again once the back-off ends, as the menu promises.
-            Task { [weak self, backOff = flipFlop.backOff] in
+            backOffTimers[role]?.cancel()
+            backOffTimers[role] = Task { [weak self, backOff = flipFlop.backOff] in
                 try? await Task.sleep(for: .seconds(backOff))
+                guard !Task.isCancelled else { return }
+                self?.backOffTimers[role] = nil
                 self?.applyNow()
             }
             return false
@@ -285,14 +301,23 @@ public final class AutoSwitcher {
             let changed = DefaultRole.allCases.filter { new[$0] != known[$0] }
             known = new
             let settling = pending != nil
+            // Steadio's own switch can show up merged into another event,
+            // or after a later apply already saw it: either way it's done.
+            for role in DefaultRole.allCases where !changed.contains(role) && expected[role] != nil && expected[role] == new[role] {
+                expected[role] = nil
+            }
             for role in changed {
                 guard let uid = new[role] else { continue }
                 if expected[role] == uid {
                     expected[role] = nil // Steadio's own switch
-                } else if settling {
+                    continue
+                }
+                // Something else won over the switch Steadio asked for.
+                expected[role] = nil
+                if settling {
                     // macOS still moving things after a device change.
                     onObserve?(Sighting(role: role, uid: uid, source: .macOS))
-                } else if !priorities()[role].isEmpty || rules().contains(where: { $0[role] != nil }) {
+                } else if !priorities()[role].isEmpty || rules().contains(where: { $0.isEnabled && $0[role] != nil }) {
                     manualPicks[role] = uid
                     onObserve?(Sighting(role: role, uid: uid, source: .you))
                 } else {
