@@ -8,7 +8,6 @@ Steadio is a macOS menu bar app that keeps audio devices where the user wants th
 - **Released:** v0.1.0 (S-71, tag at `8df1175`) and v0.2.0, the first with Sparkle updates (S-72). The 0.2.0 DMG on GitHub matches the local build (sha256 `ae30956e…`), and `appcast.xml` and the cask point at it. v0.1.0 users have to update by hand once. Mohamed exported the Sparkle private key to back it up.
 - **Live:** the website (S-76) at https://mohamedzeina.github.io/Steadio/, and the Homebrew tap (S-74).
 - **Open for the next session:**
-  - The CI run on `d11d5f6` failed at the Build step, though no Swift changed since the green run on `9e33131` (probably the Sparkle download on the runner; logs need sign-in). Mohamed: open the run on GitHub and click "Re-run jobs". If it fails again, read the log.
   - S-75 launch: drafts in `docs/launch/` (Reddit, Show HN, CoreAudio article). They're local only, kept out of git by `.git/info/exclude`. Mohamed posts them himself; tick S-75 after.
   - Domain: maybe later (`steadioapp.com` looked free). Adding one means a DNS record plus `site/CNAME`; GitHub redirects github.io links to it.
 - **Release process:** Mohamed uploads releases by hand on GitHub (no `gh` here). Bump the version in `Sources/SteadioCore/Steadio.swift` (the scripts read it from there), run `scripts/release.sh` (DMG, Sparkle signature, `appcast.xml` item, cask version and checksum, the site's download link), upload the DMG to a GitHub release, and only then push `appcast.xml`, the cask and `site/index.html`.
@@ -65,5 +64,6 @@ Steadio is a macOS menu bar app that keeps audio devices where the user wants th
 - In zsh, `log` is a shell builtin; use `/usr/bin/log show --predicate 'subsystem == "io.github.mohamedzeina.steadio"' --info`. The app logs notification permission there.
 - A menu-bar-only (`.accessory`) app's Settings window stays inactive (grey traffic lights). `SettingsView` switches to `.regular` while it's open and back on close.
 - When AirPods connect, macOS moves output, input **and alerts** to them in the same second (seen with `steadio watch`, S-13), and moves all three back on disconnect. That's the core problem Steadio solves.
+- GitHub's release download for Sparkle's zip sometimes fails with a 500 (seen on `d11d5f6`); CI's "Fetch dependencies" step retries it.
 - CI runs an older Xcode than this Mac (Xcode 26.6, Swift 6.3.3 in December 2026), and that compiler can crash where the local one doesn't. Passing a main-actor method straight into a SwiftUI `Binding(set:)` crashed it; wrap it in a closure (`{ setEnabled($0) }`).
 - Switcher tests must not wait with fixed sleeps: CI runners are slow and busy. Use `waitForSettle(switcher, system)` (every delivered event handled and no longer settling) or `waitUntil { … }` from `Fixtures.swift`.

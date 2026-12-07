@@ -22,6 +22,17 @@ jobs:
           xcodebuild -version
           swift --version
 
+      # Sparkle comes as a zip from GitHub releases, and that download
+      # sometimes fails with a server error. Try a few times first.
+      - name: Fetch dependencies
+        run: |
+          for attempt in 1 2 3; do
+            swift package resolve && exit 0
+            echo "Fetching dependencies failed (attempt $attempt), retrying"
+            sleep 20
+          done
+          exit 1
+
       - name: Build
         run: swift build
 
