@@ -2,12 +2,18 @@
 
 Steadio is a macOS menu bar app that keeps audio devices where the user wants them: device priority, mic pinning when AirPods connect, and context rules. See `README.md` for the product and `BACKLOG.md` for the plan. **`BACKLOG.md` is the source of truth for what's done and what's next.**
 
-## Where we left off (2026-12-04, end of session)
+## Where we left off (2026-12-07, end of session)
 
-- **Milestones:** M0 to M6 are done. M7 release: v0.1.0 is out; S-72, S-74 and S-75 are in progress. S-25 (AirPlay) was dropped: not needed.
+- **Milestones:** M0 to M6 are done. M7 release: everything is done except S-75 launch. S-25 (AirPlay) was dropped: not needed.
+- **Released:** v0.1.0 (S-71, tag at `8df1175`) and v0.2.0, the first with Sparkle updates (S-72). The 0.2.0 DMG on GitHub matches the local build (sha256 `ae30956e…`), and `appcast.xml` and the cask point at it. v0.1.0 users have to update by hand once. Mohamed exported the Sparkle private key to back it up.
+- **Live:** the website (S-76) at https://mohamedzeina.github.io/Steadio/, and the Homebrew tap (S-74).
+- **Open for the next session:**
+  - The CI run on `d11d5f6` failed at the Build step, though no Swift changed since the green run on `9e33131` (probably the Sparkle download on the runner; logs need sign-in). Mohamed: open the run on GitHub and click "Re-run jobs". If it fails again, read the log.
+  - S-75 launch: drafts in `docs/launch/` (Reddit, Show HN, CoreAudio article). They're local only, kept out of git by `.git/info/exclude`. Mohamed posts them himself; tick S-75 after.
+  - Domain: maybe later (`steadioapp.com` looked free). Adding one means a DNS record plus `site/CNAME`; GitHub redirects github.io links to it.
+- **Release process:** Mohamed uploads releases by hand on GitHub (no `gh` here). Bump the version in `Sources/SteadioCore/Steadio.swift` (the scripts read it from there), run `scripts/release.sh` (DMG, Sparkle signature, `appcast.xml` item, cask version and checksum, the site's download link), upload the DMG to a GitHub release, and only then push `appcast.xml`, the cask and `site/index.html`.
 - **Done and checked by hand:** S-13 (AirPods log), S-33 (ranking), S-43 (lid closed), M5 rules (an app rule with AirPods), S-63 activity log (seen with real switches), S-22 Open at Login, S-64 VoiceOver, S-60 notifications, S-61 shortcut, S-62 first-run setup.
-- **Next for Claude:** v0.1.0 is released (S-71, 2026-12-07, tag `v0.1.0` at `8df1175`). S-72 Sparkle updates and S-74 Homebrew tap are done; v0.2.0 (the first with updates) is prepared for Mohamed to upload. v0.1.0 users have to update by hand once. Next: S-75 launch posts (drafts only; Mohamed publishes). Mohamed uploads releases by hand on GitHub (no `gh` here). For a new release: bump the version in `Sources/SteadioCore/Steadio.swift` (the scripts read it from there), run `scripts/release.sh` (DMG, Sparkle signature, `appcast.xml` item, cask version and checksum, the site's download link), upload the DMG, and only then push `appcast.xml`, the cask and `site/index.html`.
-- **Open decision for Mohamed:** S-65 Shortcuts/Spotlight actions need Xcode's App Intents metadata step, which SwiftPM builds skip, so they wouldn't appear in Shortcuts. It means adding an Xcode project; suggested to revisit with S-70 distribution.
+- **Open decision for Mohamed:** S-65 Shortcuts/Spotlight actions need Xcode's App Intents metadata step, which SwiftPM builds skip, so they wouldn't appear in Shortcuts. It means adding an Xcode project.
 - **Skipped:** S-54 Wi-Fi condition (needs Location Services; the display condition covers most cases).
 
 ## Working agreements
