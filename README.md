@@ -35,7 +35,7 @@ macOS picks audio devices for you, and it often picks wrong. Connect AirPods and
 
 **Shows what's going on.** The menu shows each device and why it's in use ("Top of your ranking", "Rule · Zoom is running", "Your pick · until it disconnects"), plus AirPods battery for left, right and case. The Activity tab lists recent switches and who made them: Steadio, macOS or you.
 
-**Stays out of the way.** Optional notifications when Steadio switches, a keyboard shortcut to cycle outputs (⌃⌥O or ⌃⌥⌘O), "Pause for 1 hour", and Open at Login. Steadio works with VoiceOver and the keyboard.
+**Stays out of the way.** Updates itself (checked once a day; Settings → General). Optional notifications when Steadio switches, a keyboard shortcut to cycle outputs (⌃⌥O or ⌃⌥⌘O), "Pause for 1 hour", and Open at Login. Steadio works with VoiceOver and the keyboard.
 
 ## Install
 
@@ -104,7 +104,7 @@ For example, `steadio set input macbook` or `steadio watch` while you connect Ai
 
 ## Privacy
 
-Steadio makes no network connections: no analytics, no crash reporting, no update checks. It reads audio device properties, never audio itself, and it doesn't use the microphone.
+Steadio makes one kind of network connection: once a day it checks for a new version by fetching [`appcast.xml`](appcast.xml) from this repository on GitHub. Nothing about you or your devices is sent, and you can turn it off in Settings → General. There are no analytics and no crash reporting. Steadio reads audio device properties, never audio itself, and it doesn't use the microphone.
 
 What it reads, and why:
 
@@ -115,6 +115,7 @@ What it reads, and why:
 | Connected external displays | Rules like "when the desk display is connected" |
 | Bluetooth battery levels (`system_profiler`) | Showing AirPods battery in the menu |
 | Whether the lid is closed (IOKit) | Skipping the built-in mic when it can't hear you |
+| `appcast.xml` on GitHub, once a day | Offering updates ([Sparkle](https://sparkle-project.org)) |
 
 Settings are saved to `~/Library/Application Support/Steadio/settings.json`. The activity log is kept in memory and cleared when Steadio quits. Steadio needs no special permissions. The keyboard shortcut doesn't need Accessibility access, and notifications are off unless you turn them on.
 
@@ -128,7 +129,7 @@ Steadio doesn't route individual apps to different devices ("Spotify to the spea
 
 ## Building from source
 
-You need macOS 14 or later and Xcode. Its command-line tools are enough to build and test, and full Xcode compiles the layered app icon. Steadio has no dependencies outside the system frameworks.
+You need macOS 14 or later and Xcode. Its command-line tools are enough to build and test, and full Xcode compiles the layered app icon. Its one dependency, [Sparkle](https://sparkle-project.org) for updates, is fetched by SwiftPM.
 
 ```sh
 git clone https://github.com/mohamedzeina/Steadio.git
@@ -139,7 +140,7 @@ scripts/bundle-app.sh        # build build/Steadio.app (release)
 open build/Steadio.app
 ```
 
-`scripts/bundle-app.sh debug` builds a debug app instead. The app is signed ad hoc, which is enough to run it on the Mac that built it. `scripts/make-dmg.sh` builds the release disk image, `build/Steadio-<version>.dmg`, for Apple silicon and Intel.
+`scripts/bundle-app.sh debug` builds a debug app instead. The app is signed ad hoc, which is enough to run it on the Mac that built it. `scripts/make-dmg.sh` builds the release disk image, `build/Steadio-<version>.dmg`, for Apple silicon and Intel. `scripts/release.sh` does that, signs the image for updates, and adds it to `appcast.xml` and the Homebrew cask.
 
 To try Steadio without touching your own settings, point it at another file:
 

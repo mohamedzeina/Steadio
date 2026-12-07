@@ -9,6 +9,10 @@ let package = Package(
         .executable(name: "steadio", targets: ["steadio"]),
         .executable(name: "SteadioApp", targets: ["SteadioApp"]),
     ],
+    dependencies: [
+        // In-app updates (S-72). Only the app uses it.
+        .package(url: "https://github.com/sparkle-project/Sparkle", exact: "2.10.1"),
+    ],
     targets: [
         // Everything Steadio decides and does, independent of any UI.
         .target(
@@ -23,7 +27,7 @@ let package = Package(
         // The menu bar app. scripts/bundle-app.sh wraps it into Steadio.app.
         .executableTarget(
             name: "SteadioApp",
-            dependencies: ["SteadioCore"]
+            dependencies: ["SteadioCore", .product(name: "Sparkle", package: "Sparkle")]
         ),
         .testTarget(
             name: "SteadioCoreTests",

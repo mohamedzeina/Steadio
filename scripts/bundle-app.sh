@@ -29,6 +29,17 @@ cp "$bin/SteadioApp" "$app/Contents/MacOS/Steadio"
 # pre-Liquid Glass look, so stamp in the SDK we really built with.
 sdk="$(xcrun --show-sdk-version)"
 vtool -set-build-version macos 14.0 "$sdk" -replace -output "$app/Contents/MacOS/Steadio" "$app/Contents/MacOS/Steadio"
+# Sparkle (S-72) ships inside the app. SwiftPM links it through @rpath
+# and points that at its build folder, which holds this Mac's paths: swap
+# that for the app's own Frameworks folder.
+exe="$app/Contents/MacOS/Steadio"
+mkdir -p "$app/Contents/Frameworks"
+ditto "$bin/Sparkle.framework" "$app/Contents/Frameworks/Sparkle.framework"
+otool -l "$exe" | awk '/cmd LC_RPATH/ { getline; getline; sub(/^ *path /, ""); sub(/ \(offset [0-9]+\)$/, ""); print }' \
+    | grep '/PackageFrameworks$' | while IFS= read -r path; do
+        install_name_tool -delete_rpath "$path" "$exe"
+    done
+install_name_tool -add_rpath @executable_path/../Frameworks "$exe"
 cp Design/Steadio.icns "$app/Contents/Resources/Steadio.icns"
 cp Design/MenuBarGlyph.png Design/MenuBarGlyph@2x.png "$app/Contents/Resources/"
 # The layered icon (macOS 26 and later draw it with Liquid Glass). actool
@@ -43,6 +54,8 @@ if [ ! -f "$app/Contents/Resources/Assets.car" ]; then
     echo "note: couldn't compile Design/Steadio.icon (see build/actool.log); using the flat icon"
 fi
 sed "s/__VERSION__/$version/g" scripts/Info.plist > "$app/Contents/Info.plist"
+# Ad hoc, inside out: Sparkle's helpers and framework, then the app.
+codesign --force --deep --sign - "$app/Contents/Frameworks/Sparkle.framework"
 codesign --force --sign - "$app"
 
 echo "built $app ($version, $config)"

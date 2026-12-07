@@ -20,7 +20,7 @@ struct SettingsView: View {
             ActivityTab(state: state)
                 .tabItem { Label("Activity", systemImage: "clock.arrow.circlepath") }
                 .tag(SettingsTab.activity)
-            AboutTab()
+            AboutTab(state: state)
                 .tabItem { Label("About", systemImage: "info.circle") }
                 .tag(SettingsTab.about)
         }
@@ -116,6 +116,15 @@ private struct GeneralTab: View {
                     SettingRow("That shortcut is taken", icon: "exclamationmark.triangle",
                                detail: "Another app already uses \(state.settings.cycleShortcut.label). Pick the other one.") {
                         EmptyView()
+                    }
+                }
+                if state.updater.isAvailable {
+                    SettingRow("Check for updates", icon: "arrow.down.circle",
+                               detail: "Once a day Steadio asks GitHub if there's a new version. Nothing about you or your devices is sent.") {
+                        Toggle("", isOn: Binding(
+                            get: { state.updater.automaticallyChecks },
+                            set: { state.updater.automaticallyChecks = $0 }
+                        ))
                     }
                 }
                 SettingRow("Menu bar icon", icon: "menubar.rectangle",
@@ -423,6 +432,7 @@ private struct RankedRow: View {
 }
 
 private struct AboutTab: View {
+    let state: AppState
     var body: some View {
         VStack(spacing: 10) {
             Image(nsImage: NSApp.applicationIconImage)
@@ -432,6 +442,10 @@ private struct AboutTab: View {
             Text("Version \(Steadio.version)").foregroundStyle(.secondary)
             Text("Keeps your audio devices where you want them.")
             Link("github.com/mohamedzeina/Steadio", destination: URL(string: "https://github.com/mohamedzeina/Steadio")!)
+            if state.updater.isAvailable {
+                Button("Check for Updates…") { state.updater.checkNow() }
+                    .padding(.top, 6)
+            }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }

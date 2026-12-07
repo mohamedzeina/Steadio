@@ -34,6 +34,14 @@
     <string>en</string>
     <key>LSApplicationCategoryType</key>
     <string>public.app-category.utilities</string>
+    <!-- Updates (S-72): the feed, the key updates are signed with, and a
+         daily check that can be turned off in Settings. -->
+    <key>SUFeedURL</key>
+    <string>https://raw.githubusercontent.com/mohamedzeina/Steadio/main/appcast.xml</string>
+    <key>SUPublicEDKey</key>
+    <string>oCiiz64QDYxcNWLQilaO164+BJGJ8AJvkjh/JUoqVdI=</string>
+    <key>SUEnableAutomaticChecks</key>
+    <true/>
     <key>NSHumanReadableCopyright</key>
     <string>© 2026 Mohamed Zeina. MIT License.</string>
 </dict>

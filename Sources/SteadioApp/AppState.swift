@@ -62,6 +62,9 @@ final class AppState {
     /// Running apps and connected displays, for rules (M5).
     let ruleContext = RuleContextMonitor()
 
+    /// In-app updates (S-72).
+    let updater = Updater()
+
     @ObservationIgnored private let audio: any AudioSystem
     @ObservationIgnored private let store: SettingsStore?
     @ObservationIgnored private var switcher: AutoSwitcher!
@@ -211,6 +214,7 @@ final class AppState {
         menu.start()
         Task { await notifier.refresh() }
         registerShortcut()
+        updater.start(state: self)
         // First run: the welcome, once the device list has loaded.
         if !settings.setUpDone {
             Task { [weak self] in
