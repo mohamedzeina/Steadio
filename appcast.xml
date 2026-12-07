@@ -8,5 +8,14 @@
         <description>Updates for Steadio</description>
         <language>en</language>
         <!-- releases -->
+        <item>
+            <title>Steadio 0.2.0</title>
+            <pubDate>Mon, 07 Dec 2026 00:28:50 +0000</pubDate>
+            <sparkle:version>0.2.0</sparkle:version>
+            <sparkle:shortVersionString>0.2.0</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+            <sparkle:fullReleaseNotesLink>https://github.com/mohamedzeina/Steadio/releases/tag/v0.2.0</sparkle:fullReleaseNotesLink>
+            <enclosure url="https://github.com/mohamedzeina/Steadio/releases/download/v0.2.0/Steadio-0.2.0.dmg" type="application/octet-stream" sparkle:edSignature="zqCrIkyZqs9Rc8q3GJGvXgJ4VNl3d0uXxx6yOMsQl8nLOSXCOofjTSYJfeThsvMxTmEnj2rqZg0yvfiZHrOUBQ==" length="4951045" />
+        </item>
     </channel>
 </rss>
