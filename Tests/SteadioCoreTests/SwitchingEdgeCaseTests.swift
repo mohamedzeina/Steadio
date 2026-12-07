@@ -189,4 +189,35 @@ import Testing
         try await waitUntil(timeout: .milliseconds(800)) { system.setDefaultCalls.count > calls }
         #expect(system.setDefaultCalls.count == calls, "switched after stop()")
     }
+
+    // MARK: Picks made in Steadio
+
+    /// You pick the AirPods mic in Steadio's menu right after they
+    /// connect, while the switcher is still settling. Without being told,
+    /// the switcher would take the change for macOS's and undo it.
+    @Test func aPickInSteadioWhileSettlingIsKept() async throws {
+        let system = FakeAudioSystem(
+            devices: [Fixtures.speakers, Fixtures.mic],
+            defaults: DefaultDevices(output: Fixtures.speakers.uid, input: Fixtures.mic.uid)
+        )
+        let switcher = AutoSwitcher(audio: system, settle: .milliseconds(200)) {
+            Priorities(input: [Fixtures.mic.uid])
+        }
+        var sightings: [AutoSwitcher.Sighting] = []
+        switcher.onObserve = { sightings.append($0) }
+        switcher.start()
+        defer { switcher.stop() }
+        try await waitForSettle(switcher, system)
+
+        system.connect(Fixtures.airPodsIn)
+        try await waitUntil { switcher.handledEvents >= system.deliveredEvents }
+        #expect(switcher.isSettling)
+        try system.setDefault(.input, to: Fixtures.airPodsIn.uid) // what the menu does
+        switcher.notePick(.input, uid: Fixtures.airPodsIn.uid)
+        try await waitForSettle(switcher, system)
+
+        #expect(switcher.manualPicks[.input] == Fixtures.airPodsIn.uid)
+        #expect(try system.defaults().input == Fixtures.airPodsIn.uid)
+        #expect(sightings == [.init(role: .input, uid: Fixtures.airPodsIn.uid, source: .you)])
+    }
 }

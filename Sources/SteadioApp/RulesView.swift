@@ -138,9 +138,13 @@ private struct RuleRow: View {
         }
     }
 
+    /// One change to the rules, so the switcher applies once: removing
+    /// then inserting separately could switch devices twice.
     private func moveTo(_ target: Int) {
-        let rule = state.settings.rules.remove(at: index)
-        state.settings.rules.insert(rule, at: target)
+        var rules = state.settings.rules
+        guard let i = rules.firstIndex(where: { $0.id == rule.id }), rules.indices.contains(target) else { return }
+        rules.insert(rules.remove(at: i), at: target)
+        state.settings.rules = rules
     }
 
     private var devicesSummary: String {

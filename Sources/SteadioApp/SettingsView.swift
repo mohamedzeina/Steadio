@@ -31,7 +31,7 @@ struct SettingsView: View {
         // inactive: grey traffic lights, dimmed title. While Settings is open
         // Steadio acts like a normal app (Dock, ⌘-Tab), then steps back.
         .onAppear {
-            NSApp.setActivationPolicy(.regular)
+            state.windowOpened()
             NSApp.activate(ignoringOtherApps: true)
             // SwiftUI's Settings window can only be closed; let it be
             // minimised and zoomed too, like other windows.
@@ -45,7 +45,7 @@ struct SettingsView: View {
                 window.center()
             }
         }
-        .onDisappear { NSApp.setActivationPolicy(.accessory) }
+        .onDisappear { state.windowClosed() }
     }
 }
 
@@ -61,11 +61,14 @@ private struct GeneralTab: View {
                     Toggle("", isOn: $state.settings.autoSwitch)
                 }
                 SettingRow("Open at login", icon: "power",
-                           detail: "Start Steadio when you log in, so your devices stay put from the start.") {
+                           detail: loginItem.canRegister || loginItem.isEnabled
+                               ? "Start Steadio when you log in, so your devices stay put from the start."
+                               : "Move Steadio to Applications first, then turn this on.") {
                     Toggle("", isOn: Binding(
                         get: { loginItem.isEnabled || loginItem.needsApproval },
                         set: { loginItem.set(enabled: $0) }
                     ))
+                    .disabled(!loginItem.canRegister && !loginItem.isEnabled)
                 }
                 if loginItem.needsApproval {
                     SettingRow("macOS needs your OK", icon: "exclamationmark.shield",
@@ -108,6 +111,12 @@ private struct GeneralTab: View {
                         ForEach(CycleShortcut.allCases, id: \.self) { Text($0.label).tag($0) }
                     }
                     .fixedSize()
+                }
+                if state.shortcutTaken {
+                    SettingRow("That shortcut is taken", icon: "exclamationmark.triangle",
+                               detail: "Another app already uses \(state.settings.cycleShortcut.label). Pick the other one.") {
+                        EmptyView()
+                    }
                 }
                 SettingRow("Menu bar icon", icon: "menubar.rectangle",
                            detail: "\u{201C}Current output\u{201D} pictures your device; macOS shows its own AirPods icon, so the two can look alike.") {

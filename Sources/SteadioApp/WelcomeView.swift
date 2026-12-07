@@ -7,6 +7,7 @@ import SwiftUI
 @MainActor
 final class WelcomeWindow: NSObject, NSWindowDelegate {
     private var window: NSWindow?
+    private weak var state: AppState?
 
     func show(state: AppState) {
         if let window {
@@ -14,6 +15,7 @@ final class WelcomeWindow: NSObject, NSWindowDelegate {
             NSApp.activate()
             return
         }
+        self.state = state
         let host = NSHostingController(rootView: WelcomeView(state: state) { [weak self] in self?.close() })
         // A fixed size; the window doesn't follow SwiftUI's sizes, so the
         // two can't loop on layout.
@@ -29,7 +31,7 @@ final class WelcomeWindow: NSObject, NSWindowDelegate {
         window.center()
         self.window = window
 
-        NSApp.setActivationPolicy(.regular)
+        state.windowOpened()
         window.makeKeyAndOrderFront(nil)
         NSApp.activate()
     }
@@ -40,7 +42,9 @@ final class WelcomeWindow: NSObject, NSWindowDelegate {
 
     func windowWillClose(_ notification: Notification) {
         window = nil
-        NSApp.setActivationPolicy(.accessory)
+        // Closing it is skipping it: don't ask again at every launch.
+        if state?.settings.setUpDone == false { state?.settings.setUpDone = true }
+        state?.windowClosed()
     }
 }
 
@@ -131,9 +135,14 @@ private struct WelcomeView: View {
     }
 
     private var outputDetail: String {
-        guard let output, let device = outputs.first(where: { $0.uid == output }), device.transport != .builtIn,
-              let speakers = outputs.first(where: { $0.transport == .builtIn }) else {
-            return "Steadio switches to this device whenever it's connected."
+        guard let output, let device = outputs.first(where: { $0.uid == output }) else {
+            return "macOS keeps choosing where sound plays. You can rank devices in Settings later."
+        }
+        if device.transport == .builtIn {
+            return "Sound stays on \(device.name), even when headphones connect. Rank them in Settings to use them."
+        }
+        guard let speakers = outputs.first(where: { $0.transport == .builtIn }) else {
+            return "Steadio switches to \(device.name) whenever it's connected."
         }
         return "Steadio switches to \(device.name) whenever it's connected, and to \(speakers.name) when it isn't."
     }
@@ -146,7 +155,9 @@ private struct WelcomeView: View {
                 .accessibilityHidden(true)
             Text("You're set")
                 .font(.largeTitle.bold())
-            Text("Steadio lives in the menu bar. Click its knob to see what's in use and why, or to change your devices in Settings.")
+            Text(mic == nil && output == nil
+                 ? "Steadio leaves your devices to macOS for now. Click its knob in the menu bar whenever you want to rank some."
+                 : "Steadio lives in the menu bar. Click its knob to see what's in use and why, or to change your devices in Settings.")
                 .font(.title3)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
@@ -157,11 +168,14 @@ private struct WelcomeView: View {
             )) {
                 VStack(alignment: .leading, spacing: 1) {
                     Text("Open at login")
-                    Text("So your devices stay put from the start.")
+                    Text(state.loginItem.canRegister
+                         ? "So your devices stay put from the start."
+                         : "Move Steadio to Applications first, then turn this on in Settings.")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
             }
+            .disabled(!state.loginItem.canRegister && !state.loginItem.isEnabled)
             .toggleStyle(.switch)
             .padding(12)
             .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 10, style: .continuous))

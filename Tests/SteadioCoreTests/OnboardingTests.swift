@@ -13,7 +13,9 @@ import Testing
 
     @Test func suggestsHeadphonesWhenThere() {
         #expect(Onboarding.suggestedOutput(in: Fixtures.all)?.uid == Fixtures.airPodsOut.uid)
-        #expect(Onboarding.suggestedOutput(in: [Fixtures.monitorLeft, Fixtures.speakers])?.uid == Fixtures.speakers.uid)
+        // Without headphones, nothing: ranking only the speakers would pull
+        // sound off AirPods that connect later.
+        #expect(Onboarding.suggestedOutput(in: [Fixtures.monitorLeft, Fixtures.speakers]) == nil)
     }
 
     @Test func headphonesFirstThenSpeakers() {

@@ -46,6 +46,10 @@ final class AppState {
     var unavailable: Set<String> { lidClosed ? Lid.unavailableWhenClosed(menu.devices) : [] }
 
     @ObservationIgnored private let welcome = WelcomeWindow()
+    /// Windows open that make Steadio act like a normal app (Dock, ⌘-Tab,
+    /// active traffic lights): Settings and the welcome. It steps back to
+    /// the menu bar only when the last one closes.
+    @ObservationIgnored private var regularWindows = 0
     @ObservationIgnored private var hotKey: HotKey?
     @ObservationIgnored private let hud = SwitchHUD()
 
@@ -134,10 +138,33 @@ final class AppState {
         welcome.show(state: self)
     }
 
+    func windowOpened() {
+        regularWindows += 1
+        NSApp.setActivationPolicy(.regular)
+    }
+
+    func windowClosed() {
+        regularWindows = max(0, regularWindows - 1)
+        if regularWindows == 0 { NSApp.setActivationPolicy(.accessory) }
+    }
+
+    /// Whether the chosen shortcut couldn't be registered, usually because
+    /// another app already uses it.
+    private(set) var shortcutTaken = false
+
     /// (Re)register the cycle-outputs shortcut from the settings.
     private func registerShortcut() {
         hotKey = nil
         hotKey = HotKey(settings.cycleShortcut) { [weak self] in self?.cycleOutput() }
+        shortcutTaken = settings.cycleShortcut != .off && hotKey == nil
+    }
+
+    /// Switch `role` to `device` because you chose it in Steadio (the menu
+    /// or the shortcut): it's your pick, even if it lands while macOS is
+    /// still moving things after a device change.
+    func pick(_ device: AudioDevice, for role: DefaultRole) {
+        guard menu.select(device, for: role) else { return }
+        switcher.notePick(role, uid: device.uid)
     }
 
     /// Switch to the next output, as if picked in the Sound menu: the
@@ -148,7 +175,7 @@ final class AppState {
             NSSound.beep()
             return
         }
-        menu.select(next, for: .output)
+        pick(next, for: .output)
         hud.show(next)
     }
 

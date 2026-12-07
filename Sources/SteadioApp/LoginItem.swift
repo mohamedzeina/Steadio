@@ -13,6 +13,14 @@ final class LoginItem {
 
     var isEnabled: Bool { status == .enabled }
 
+    /// macOS opens a login item from the path it was registered at. Run
+    /// from the disk image or straight from Downloads (App Translocation),
+    /// that path goes away, so only offer it once Steadio is installed.
+    var canRegister: Bool {
+        let path = Bundle.main.bundlePath
+        return !path.hasPrefix("/Volumes/") && !path.contains("/AppTranslocation/")
+    }
+
     /// macOS registered it but wants the user to allow it in
     /// System Settings → General → Login Items.
     var needsApproval: Bool { status == .requiresApproval }

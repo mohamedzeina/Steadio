@@ -10,14 +10,12 @@ public enum Onboarding {
             ?? mics.first { ![.bluetooth, .bluetoothLE, .continuityCamera, .virtual, .aggregate].contains($0.transport) }
     }
 
-    /// Where sound should go first: headphones if any are connected, as
-    /// people usually want them when they're on; otherwise the Mac's own
-    /// speakers, then whatever is there.
+    /// Where sound should go first: Bluetooth headphones if any are
+    /// connected, as people usually want them when they're on. Otherwise
+    /// nothing: ranking only the speakers would pull sound off headphones
+    /// that connect later, so macOS keeps deciding until you rank more.
     public static func suggestedOutput(in devices: [AudioDevice]) -> AudioDevice? {
-        let outputs = devices.filter { $0.supports(.output) }
-        return outputs.first { $0.transport.isBluetooth }
-            ?? outputs.first { $0.transport == .builtIn }
-            ?? outputs.first { $0.transport != .virtual && $0.transport != .aggregate }
+        devices.filter { $0.supports(.output) }.first { $0.transport.isBluetooth }
     }
 
     /// Settings after setup. The chosen output goes first and the Mac's

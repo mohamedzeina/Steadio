@@ -58,14 +58,18 @@ public final class DeviceMenuModel {
     }
 
     /// Switch `role` to `device`, as if picked in the Sound menu.
-    public func select(_ device: AudioDevice, for role: DefaultRole) {
+    /// Returns whether the switch worked.
+    @discardableResult
+    public func select(_ device: AudioDevice, for role: DefaultRole) -> Bool {
         do {
             try audio.setDefault(role, to: device.uid)
             // Don't wait for the event: show the new choice right away.
             defaults[role] = device.uid
             lastError = nil
+            return true
         } catch {
             lastError = "Couldn't switch to \(device.name): \(error)"
+            return false
         }
     }
 

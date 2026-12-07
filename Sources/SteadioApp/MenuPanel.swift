@@ -11,8 +11,10 @@ struct MenuPanel: View {
     @State private var expanded: DefaultRole?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
+    /// Something for Steadio to keep: a ranking, or a rule that's on.
     private var isSetUp: Bool {
         !state.settings.priorities.output.isEmpty || !state.settings.priorities.input.isEmpty
+            || state.settings.rules.contains { $0.isEnabled }
     }
 
     var body: some View {
@@ -170,7 +172,7 @@ struct MenuPanel: View {
         if isExpanded {
             VStack(spacing: 0) {
                 ForEach(state.menu.hardware(for: role) + state.menu.virtual(for: role)) { device in
-                    Button { state.menu.select(device, for: role) } label: {
+                    Button { state.pick(device, for: role) } label: {
                         HStack(spacing: 10) {
                             DeviceTile(device: device, role: role, size: 20, circle: true,
                                        color: state.menu.isCurrent(device, for: role) ? .accentColor : .gray)

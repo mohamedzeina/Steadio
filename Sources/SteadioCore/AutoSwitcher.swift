@@ -211,6 +211,18 @@ public final class AutoSwitcher {
         applyNow()
     }
 
+    /// You switched `role` to `uid` in Steadio itself (the menu or the
+    /// shortcut). It's your pick until the device disconnects, even if
+    /// it lands while things settle, when a change would otherwise be
+    /// taken for macOS's.
+    public func notePick(_ role: DefaultRole, uid: String) {
+        expected[role] = uid // its echo isn't news
+        if !priorities()[role].isEmpty || rules().contains(where: { $0.isEnabled && $0[role] != nil }) {
+            manualPicks[role] = uid
+        }
+        onObserve?(Sighting(role: role, uid: uid, source: .you))
+    }
+
     /// Forget a manual pick, so the ranking applies again. Nil: all roles.
     public func clearManualPick(_ role: DefaultRole? = nil) {
         if let role { manualPicks[role] = nil } else { manualPicks = [:] }

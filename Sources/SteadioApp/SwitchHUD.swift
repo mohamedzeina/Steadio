@@ -28,7 +28,12 @@ final class SwitchHUD {
         }
         panel.setFrame(frame, display: false)
         host.frame = NSRect(origin: .zero, size: size)
-        panel.alphaValue = 1
+        // Through the animator, so a fade-out still running from the last
+        // press is replaced rather than finishing at zero.
+        NSAnimationContext.beginGrouping()
+        NSAnimationContext.current.duration = 0
+        panel.animator().alphaValue = 1
+        NSAnimationContext.endGrouping()
         panel.orderFrontRegardless()
         // The panel is visual only; VoiceOver hears the switch instead.
         NSAccessibility.post(element: NSApp as Any, notification: .announcementRequested, userInfo: [

@@ -31,6 +31,8 @@ final class HotKey {
         let id = EventHotKeyID(signature: OSType(0x5354_4456), id: 1) // "STDV"
         guard RegisterEventHotKey(UInt32(kVK_ANSI_O), modifiers, id, GetApplicationEventTarget(), 0, &hotKey) == noErr else {
             if let handler { RemoveEventHandler(handler) }
+            // deinit still runs after a failed init; don't remove it twice.
+            handler = nil
             return nil
         }
     }
