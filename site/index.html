@@ -1,0 +1,661 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Steadio: keeps your Mac's audio where you put it</title>
+<meta name="description" content="A free macOS menu bar app that stops macOS from switching your mic when AirPods connect, and keeps the audio devices you ranked in use.">
+<meta property="og:title" content="Steadio">
+<meta property="og:description" content="Keeps your Mac's audio devices where you put them. Free and open source.">
+<meta property="og:image" content="https://mohamedzeina.github.io/Steadio/demo.png">
+<meta property="og:url" content="https://mohamedzeina.github.io/Steadio/">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="color-scheme" content="light">
+<link rel="icon" href="logo-256.png">
+<link rel="apple-touch-icon" href="logo-256.png">
+<style>
+@property --t {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+
+:root {
+  --white: #FFFFFF;
+  --band: #F5F5F7;
+  --ink: #1D1D1F;
+  --muted: #6E6E73;
+  --rule: #E3E3E8;
+  --link: #B35C00;
+  --amber: #FFC233;
+  --orange: #FF7A1A;
+  --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --code: ui-monospace, "SF Mono", Menlo, monospace;
+}
+
+* { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  background: var(--white);
+  color: var(--ink);
+  font: 17px/1.55 var(--sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+a { color: var(--link); text-underline-offset: 0.18em; }
+
+:focus-visible {
+  outline: 3px solid var(--orange);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+.wrap {
+  width: min(1040px, 100% - 48px);
+  margin-inline: auto;
+}
+
+.narrow { width: min(720px, 100% - 48px); margin-inline: auto; }
+
+/* Top bar. */
+
+.bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-block: 18px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--ink);
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.brand img { width: 28px; height: 28px; }
+
+.bar nav { display: flex; gap: 26px; font-size: 15px; }
+.bar nav a { color: var(--muted); text-decoration: none; }
+.bar nav a:hover { color: var(--ink); }
+
+/* Hero: the app icon, its name, one line, and the download. */
+
+.hero {
+  text-align: center;
+  padding: 48px 0 0;
+}
+
+.hero figure { margin: 0; }
+
+.knob {
+  display: block;
+  width: 216px;
+  height: 216px;
+  margin: 0 auto;
+  filter: drop-shadow(0 18px 28px rgba(20, 22, 40, 0.28));
+  touch-action: none;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.knob.dragging { cursor: grabbing; }
+
+.knob .turn {
+  transform-box: view-box;
+  transform-origin: 512px 512px;
+  transform: rotate(calc(var(--t) * 1deg));
+}
+
+.knob .level { stroke-dasharray: calc(167 + var(--t)) 400; }
+
+.knob.returning { transition: --t 950ms cubic-bezier(0.25, 1.45, 0.45, 1); }
+
+.knob-hint {
+  margin: 6px 0 0;
+  font-size: 13px;
+  color: var(--muted);
+  min-height: 1.5em;
+}
+
+h1 {
+  font-family: var(--display);
+  font-size: clamp(52px, 7vw, 80px);
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+  font-weight: 700;
+  margin: 20px 0 10px;
+}
+
+.tagline {
+  font-family: var(--display);
+  font-size: clamp(24px, 3vw, 32px);
+  line-height: 1.25;
+  letter-spacing: -0.012em;
+  font-weight: 600;
+  margin: 0 auto 18px;
+  max-width: 22em;
+}
+
+.lede {
+  font-size: 19px;
+  color: var(--muted);
+  max-width: 33em;
+  margin: 0 auto 34px;
+}
+
+.download {
+  display: inline-flex;
+  align-items: center;
+  gap: 11px;
+  padding: 15px 28px 15px 24px;
+  border-radius: 999px;
+  background: linear-gradient(100deg, var(--orange), var(--amber));
+  color: #1A1206;
+  font-weight: 650;
+  font-size: 18px;
+  text-decoration: none;
+  box-shadow: 0 10px 24px -12px rgba(255, 122, 26, 0.9);
+  transition: transform 120ms ease, box-shadow 120ms ease;
+}
+
+.download:hover { transform: translateY(-1px); box-shadow: 0 14px 28px -12px rgba(255, 122, 26, 1); }
+.download:active { transform: translateY(1px); }
+.download svg { width: 20px; height: 20px; }
+
+.fine {
+  margin: 14px 0 0;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+/* demo.png is 1200 px wide: shown at 600, it's sharp on Retina screens. */
+.hero .shot {
+  margin: 64px auto 0;
+  max-width: 600px;
+}
+
+.shot img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 14px;
+  box-shadow: 0 40px 80px -40px rgba(20, 22, 40, 0.45), 0 0 0 1px rgba(0, 0, 0, 0.04);
+}
+
+/* Sections, alternating white and grey. */
+
+section { padding-block: 96px; }
+.grey { background: var(--band); }
+
+h2 {
+  font-family: var(--display);
+  font-size: clamp(32px, 4vw, 46px);
+  line-height: 1.1;
+  letter-spacing: -0.022em;
+  font-weight: 700;
+  margin: 0 0 16px;
+  text-align: center;
+}
+
+.intro {
+  font-size: 19px;
+  color: var(--muted);
+  max-width: 36em;
+  margin: 0 auto;
+  text-align: center;
+}
+
+h3 {
+  font-size: 19px;
+  line-height: 1.3;
+  margin: 0 0 6px;
+  font-weight: 650;
+}
+
+/* The AirPods story, as the Activity tab would tell it. */
+
+.log {
+  margin: 48px auto 0;
+  padding: 6px 0;
+  max-width: 680px;
+  list-style: none;
+  background: var(--white);
+  border-radius: 18px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 12px 32px -18px rgba(20, 22, 40, 0.25);
+}
+
+.log li {
+  display: grid;
+  grid-template-columns: 6em 1fr;
+  gap: 16px;
+  padding: 16px 26px;
+}
+
+.log li + li { border-top: 1px solid var(--rule); }
+
+.log time {
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+  font-size: 15px;
+  padding-top: 2px;
+}
+
+.log .who { display: block; font-size: 14px; color: var(--muted); }
+.log .steadio { background: linear-gradient(90deg, rgba(255, 170, 50, 0.13), transparent 80%); }
+.log .steadio .who { color: var(--link); font-weight: 600; }
+
+/* Features: two columns of plain text. */
+
+.features {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 44px 72px;
+  max-width: 900px;
+  margin: 56px auto 0;
+  padding: 0;
+  list-style: none;
+}
+
+.features p { color: var(--muted); margin: 0; }
+
+/* Privacy. */
+
+.reads {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 28px 32px;
+  max-width: 980px;
+  margin: 52px auto 0;
+  padding: 0;
+  list-style: none;
+  text-align: center;
+}
+
+.reads strong { display: block; font-weight: 600; margin-bottom: 4px; }
+.reads span { color: var(--muted); font-size: 15px; }
+
+/* Install. */
+
+.steps {
+  margin: 48px 0 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+
+.steps li {
+  counter-increment: step;
+  position: relative;
+  padding: 0 0 24px 52px;
+}
+
+.steps li::before {
+  content: counter(step);
+  position: absolute;
+  left: 0;
+  top: -1px;
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: linear-gradient(140deg, var(--orange), var(--amber));
+  color: #1A1206;
+  font-weight: 700;
+  font-size: 15px;
+}
+
+.note { color: var(--muted); font-size: 16px; margin: 0 0 40px; }
+
+pre {
+  margin: 12px 0 0;
+  padding: 18px 22px;
+  background: var(--band);
+  border-radius: 12px;
+  overflow-x: auto;
+  font: 15px/1.6 var(--code);
+}
+
+code { font-family: var(--code); font-size: 0.92em; }
+
+.other { margin-top: 36px; }
+.other p { color: var(--muted); margin: 8px 0 0; }
+
+/* Questions. */
+
+.faq { margin-top: 44px; }
+
+.faq details {
+  background: var(--white);
+  border-radius: 14px;
+  margin-bottom: 10px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+}
+
+.faq summary {
+  list-style: none;
+  cursor: pointer;
+  padding: 18px 56px 18px 22px;
+  font-weight: 600;
+  position: relative;
+}
+
+.faq summary::-webkit-details-marker { display: none; }
+
+.faq summary::after {
+  content: "";
+  position: absolute;
+  right: 24px;
+  top: 50%;
+  width: 9px;
+  height: 9px;
+  border-right: 2px solid var(--muted);
+  border-bottom: 2px solid var(--muted);
+  transform: translateY(-70%) rotate(45deg);
+  transition: transform 160ms ease;
+}
+
+.faq details[open] summary::after { transform: translateY(-30%) rotate(225deg); }
+
+.faq details p { margin: 0; padding: 0 22px 20px; color: var(--muted); }
+
+kbd {
+  display: inline-block;
+  min-width: 1.7em;
+  padding: 1px 6px;
+  margin: 0 2px;
+  border: 1px solid var(--rule);
+  border-bottom-width: 2px;
+  border-radius: 6px;
+  background: var(--white);
+  color: var(--ink);
+  font: 600 0.85em/1.5 var(--sans);
+  text-align: center;
+}
+
+/* Footer. */
+
+footer {
+  background: var(--band);
+  padding-block: 32px 44px;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+footer .wrap {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 12px 24px;
+}
+
+footer p { margin: 0; }
+footer nav { display: flex; gap: 20px; }
+footer a { color: var(--muted); }
+
+@media (max-width: 760px) {
+  .features { grid-template-columns: 1fr; gap: 28px; }
+  section { padding-block: 68px; }
+  .bar nav a:not(:last-child) { display: none; }
+  .knob { width: 168px; height: 168px; }
+  .hero .shot { margin-top: 48px; }
+}
+
+@media (max-width: 480px) {
+  .log li { grid-template-columns: 1fr; gap: 2px; padding: 14px 20px; }
+  .download { width: 100%; justify-content: center; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .knob.returning, .download, .faq summary::after { transition: none; }
+}
+</style>
+</head>
+<body>
+
+<header class="wrap bar">
+  <a class="brand" href="./"><img src="logo-256.png" alt="" width="28" height="28">Steadio</a>
+  <nav aria-label="Page">
+    <a href="#features">Features</a>
+    <a href="#privacy">Privacy</a>
+    <a href="#faq">Questions</a>
+    <a href="#install">Install</a>
+    <a href="https://github.com/mohamedzeina/Steadio">GitHub</a>
+  </nav>
+</header>
+
+<main>
+  <div class="hero wrap">
+    <figure>
+      <svg class="knob" id="knob" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" aria-hidden="true">
+<defs><linearGradient id="bg" x1="0" y1="0" x2="0.3" y2="1"><stop offset="0" stop-color="#30344A"/><stop offset="1" stop-color="#0B0C16"/></linearGradient><linearGradient id="level" x1="200" y1="800" x2="800" y2="250" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#FF7A1A"/><stop offset="1" stop-color="#FFC233"/></linearGradient><linearGradient id="rim" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6A6F84"/><stop offset="1" stop-color="#181A23"/></linearGradient><linearGradient id="face" x1="0.2" y1="0" x2="0.8" y2="1"><stop offset="0" stop-color="#4A4E61"/><stop offset="1" stop-color="#22242F"/></linearGradient><linearGradient id="sheen" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF" stop-opacity="0.16"/><stop offset="0.5" stop-color="#FFFFFF" stop-opacity="0"/></linearGradient><linearGradient id="edge" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF" stop-opacity="0.55"/><stop offset="0.5" stop-color="#FFFFFF" stop-opacity="0"/></linearGradient><filter id="shadow" x="-30%" y="-30%" width="160%" height="170%"><feGaussianBlur in="SourceAlpha" stdDeviation="26"/><feOffset dy="26"/><feComponentTransfer><feFuncA type="linear" slope="0.5"/></feComponentTransfer><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter><filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="14"/></filter><clipPath id="shape"><path d="M924.00 512.00 L923.99 573.83 L923.97 593.59 L923.94 607.95 L923.90 619.65 L923.84 629.70 L923.77 638.60 L923.69 646.64 L923.60 654.01 L923.49 660.85 L923.37 667.24 L923.24 673.26 L923.10 678.95 L922.94 684.36 L922.77 689.52 L922.59 694.46 L922.39 699.21 L922.18 703.77 L921.96 708.17 L921.73 712.42 L921.48 716.53 L921.23 720.52 L920.96 724.39 L920.67 728.15 L920.37 731.81 L920.07 735.37 L919.74 738.85 L919.41 742.23 L919.06 745.54 L918.70 748.78 L918.33 751.94 L917.94 755.03 L917.54 758.06 L917.13 761.02 L916.70 763.93 L916.26 766.77 L915.81 769.57 L915.35 772.31 L914.87 775.00 L914.38 777.64 L913.88 780.24 L913.36 782.79 L912.83 785.29 L912.28 787.76 L911.73 790.18 L911.16 792.56 L910.57 794.91 L909.98 797.22 L909.36 799.49 L908.74 801.73 L908.10 803.93 L907.45 806.10 L906.79 808.23 L906.11 810.34 L905.41 812.41 L904.71 814.45 L903.99 816.47 L903.25 818.45 L902.50 820.41 L901.74 822.34 L900.96 824.24 L900.17 826.11 L899.37 827.96 L898.55 829.78 L897.71 831.58 L896.87 833.35 L896.00 835.10 L895.12 836.83 L894.23 838.53 L893.32 840.21 L892.40 841.86 L891.46 843.50 L890.51 845.11 L889.54 846.70 L888.56 848.27 L887.56 849.81 L886.55 851.34 L885.52 852.85 L884.48 854.33 L883.42 855.80 L882.34 857.24 L881.25 858.67 L880.14 860.08 L879.01 861.46 L877.87 862.83 L876.71 864.18 L875.54 865.52 L874.34 866.83 L873.14 868.13 L871.91 869.41 L870.67 870.67 L869.41 871.91 L868.13 873.14 L866.83 874.34 L865.52 875.54 L864.18 876.71 L862.83 877.87 L861.46 879.01 L860.08 880.14 L858.67 881.25 L857.24 882.34 L855.80 883.42 L854.33 884.48 L852.85 885.52 L851.34 886.55 L849.81 887.56 L848.27 888.56 L846.70 889.54 L845.11 890.51 L843.50 891.46 L841.86 892.40 L840.21 893.32 L838.53 894.23 L836.83 895.12 L835.10 896.00 L833.35 896.87 L831.58 897.71 L829.78 898.55 L827.96 899.37 L826.11 900.17 L824.24 900.96 L822.34 901.74 L820.41 902.50 L818.45 903.25 L816.47 903.99 L814.45 904.71 L812.41 905.41 L810.34 906.11 L808.23 906.79 L806.10 907.45 L803.93 908.10 L801.73 908.74 L799.49 909.36 L797.22 909.98 L794.91 910.57 L792.56 911.16 L790.18 911.73 L787.76 912.28 L785.29 912.83 L782.79 913.36 L780.24 913.88 L777.64 914.38 L775.00 914.87 L772.31 915.35 L769.57 915.81 L766.77 916.26 L763.93 916.70 L761.02 917.13 L758.06 917.54 L755.03 917.94 L751.94 918.33 L748.78 918.70 L745.54 919.06 L742.23 919.41 L738.85 919.74 L735.37 920.07 L731.81 920.37 L728.15 920.67 L724.39 920.96 L720.52 921.23 L716.53 921.48 L712.42 921.73 L708.17 921.96 L703.77 922.18 L699.21 922.39 L694.46 922.59 L689.52 922.77 L684.36 922.94 L678.95 923.10 L673.26 923.24 L667.24 923.37 L660.85 923.49 L654.01 923.60 L646.64 923.69 L638.60 923.77 L629.70 923.84 L619.65 923.90 L607.95 923.94 L593.59 923.97 L573.83 923.99 L512.00 924.00 L450.17 923.99 L430.41 923.97 L416.05 923.94 L404.35 923.90 L394.30 923.84 L385.40 923.77 L377.36 923.69 L369.99 923.60 L363.15 923.49 L356.76 923.37 L350.74 923.24 L345.05 923.10 L339.64 922.94 L334.48 922.77 L329.54 922.59 L324.79 922.39 L320.23 922.18 L315.83 921.96 L311.58 921.73 L307.47 921.48 L303.48 921.23 L299.61 920.96 L295.85 920.67 L292.19 920.37 L288.63 920.07 L285.15 919.74 L281.77 919.41 L278.46 919.06 L275.22 918.70 L272.06 918.33 L268.97 917.94 L265.94 917.54 L262.98 917.13 L260.07 916.70 L257.23 916.26 L254.43 915.81 L251.69 915.35 L249.00 914.87 L246.36 914.38 L243.76 913.88 L241.21 913.36 L238.71 912.83 L236.24 912.28 L233.82 911.73 L231.44 911.16 L229.09 910.57 L226.78 909.98 L224.51 909.36 L222.27 908.74 L220.07 908.10 L217.90 907.45 L215.77 906.79 L213.66 906.11 L211.59 905.41 L209.55 904.71 L207.53 903.99 L205.55 903.25 L203.59 902.50 L201.66 901.74 L199.76 900.96 L197.89 900.17 L196.04 899.37 L194.22 898.55 L192.42 897.71 L190.65 896.87 L188.90 896.00 L187.17 895.12 L185.47 894.23 L183.79 893.32 L182.14 892.40 L180.50 891.46 L178.89 890.51 L177.30 889.54 L175.73 888.56 L174.19 887.56 L172.66 886.55 L171.15 885.52 L169.67 884.48 L168.20 883.42 L166.76 882.34 L165.33 881.25 L163.92 880.14 L162.54 879.01 L161.17 877.87 L159.82 876.71 L158.48 875.54 L157.17 874.34 L155.87 873.14 L154.59 871.91 L153.33 870.67 L152.09 869.41 L150.86 868.13 L149.66 866.83 L148.46 865.52 L147.29 864.18 L146.13 862.83 L144.99 861.46 L143.86 860.08 L142.75 858.67 L141.66 857.24 L140.58 855.80 L139.52 854.33 L138.48 852.85 L137.45 851.34 L136.44 849.81 L135.44 848.27 L134.46 846.70 L133.49 845.11 L132.54 843.50 L131.60 841.86 L130.68 840.21 L129.77 838.53 L128.88 836.83 L128.00 835.10 L127.13 833.35 L126.29 831.58 L125.45 829.78 L124.63 827.96 L123.83 826.11 L123.04 824.24 L122.26 822.34 L121.50 820.41 L120.75 818.45 L120.01 816.47 L119.29 814.45 L118.59 812.41 L117.89 810.34 L117.21 808.23 L116.55 806.10 L115.90 803.93 L115.26 801.73 L114.64 799.49 L114.02 797.22 L113.43 794.91 L112.84 792.56 L112.27 790.18 L111.72 787.76 L111.17 785.29 L110.64 782.79 L110.12 780.24 L109.62 777.64 L109.13 775.00 L108.65 772.31 L108.19 769.57 L107.74 766.77 L107.30 763.93 L106.87 761.02 L106.46 758.06 L106.06 755.03 L105.67 751.94 L105.30 748.78 L104.94 745.54 L104.59 742.23 L104.26 738.85 L103.93 735.37 L103.63 731.81 L103.33 728.15 L103.04 724.39 L102.77 720.52 L102.52 716.53 L102.27 712.42 L102.04 708.17 L101.82 703.77 L101.61 699.21 L101.41 694.46 L101.23 689.52 L101.06 684.36 L100.90 678.95 L100.76 673.26 L100.63 667.24 L100.51 660.85 L100.40 654.01 L100.31 646.64 L100.23 638.60 L100.16 629.70 L100.10 619.65 L100.06 607.95 L100.03 593.59 L100.01 573.83 L100.00 512.00 L100.01 450.17 L100.03 430.41 L100.06 416.05 L100.10 404.35 L100.16 394.30 L100.23 385.40 L100.31 377.36 L100.40 369.99 L100.51 363.15 L100.63 356.76 L100.76 350.74 L100.90 345.05 L101.06 339.64 L101.23 334.48 L101.41 329.54 L101.61 324.79 L101.82 320.23 L102.04 315.83 L102.27 311.58 L102.52 307.47 L102.77 303.48 L103.04 299.61 L103.33 295.85 L103.63 292.19 L103.93 288.63 L104.26 285.15 L104.59 281.77 L104.94 278.46 L105.30 275.22 L105.67 272.06 L106.06 268.97 L106.46 265.94 L106.87 262.98 L107.30 260.07 L107.74 257.23 L108.19 254.43 L108.65 251.69 L109.13 249.00 L109.62 246.36 L110.12 243.76 L110.64 241.21 L111.17 238.71 L111.72 236.24 L112.27 233.82 L112.84 231.44 L113.43 229.09 L114.02 226.78 L114.64 224.51 L115.26 222.27 L115.90 220.07 L116.55 217.90 L117.21 215.77 L117.89 213.66 L118.59 211.59 L119.29 209.55 L120.01 207.53 L120.75 205.55 L121.50 203.59 L122.26 201.66 L123.04 199.76 L123.83 197.89 L124.63 196.04 L125.45 194.22 L126.29 192.42 L127.13 190.65 L128.00 188.90 L128.88 187.17 L129.77 185.47 L130.68 183.79 L131.60 182.14 L132.54 180.50 L133.49 178.89 L134.46 177.30 L135.44 175.73 L136.44 174.19 L137.45 172.66 L138.48 171.15 L139.52 169.67 L140.58 168.20 L141.66 166.76 L142.75 165.33 L143.86 163.92 L144.99 162.54 L146.13 161.17 L147.29 159.82 L148.46 158.48 L149.66 157.17 L150.86 155.87 L152.09 154.59 L153.33 153.33 L154.59 152.09 L155.87 150.86 L157.17 149.66 L158.48 148.46 L159.82 147.29 L161.17 146.13 L162.54 144.99 L163.92 143.86 L165.33 142.75 L166.76 141.66 L168.20 140.58 L169.67 139.52 L171.15 138.48 L172.66 137.45 L174.19 136.44 L175.73 135.44 L177.30 134.46 L178.89 133.49 L180.50 132.54 L182.14 131.60 L183.79 130.68 L185.47 129.77 L187.17 128.88 L188.90 128.00 L190.65 127.13 L192.42 126.29 L194.22 125.45 L196.04 124.63 L197.89 123.83 L199.76 123.04 L201.66 122.26 L203.59 121.50 L205.55 120.75 L207.53 120.01 L209.55 119.29 L211.59 118.59 L213.66 117.89 L215.77 117.21 L217.90 116.55 L220.07 115.90 L222.27 115.26 L224.51 114.64 L226.78 114.02 L229.09 113.43 L231.44 112.84 L233.82 112.27 L236.24 111.72 L238.71 111.17 L241.21 110.64 L243.76 110.12 L246.36 109.62 L249.00 109.13 L251.69 108.65 L254.43 108.19 L257.23 107.74 L260.07 107.30 L262.98 106.87 L265.94 106.46 L268.97 106.06 L272.06 105.67 L275.22 105.30 L278.46 104.94 L281.77 104.59 L285.15 104.26 L288.63 103.93 L292.19 103.63 L295.85 103.33 L299.61 103.04 L303.48 102.77 L307.47 102.52 L311.58 102.27 L315.83 102.04 L320.23 101.82 L324.79 101.61 L329.54 101.41 L334.48 101.23 L339.64 101.06 L345.05 100.90 L350.74 100.76 L356.76 100.63 L363.15 100.51 L369.99 100.40 L377.36 100.31 L385.40 100.23 L394.30 100.16 L404.35 100.10 L416.05 100.06 L430.41 100.03 L450.17 100.01 L512.00 100.00 L573.83 100.01 L593.59 100.03 L607.95 100.06 L619.65 100.10 L629.70 100.16 L638.60 100.23 L646.64 100.31 L654.01 100.40 L660.85 100.51 L667.24 100.63 L673.26 100.76 L678.95 100.90 L684.36 101.06 L689.52 101.23 L694.46 101.41 L699.21 101.61 L703.77 101.82 L708.17 102.04 L712.42 102.27 L716.53 102.52 L720.52 102.77 L724.39 103.04 L728.15 103.33 L731.81 103.63 L735.37 103.93 L738.85 104.26 L742.23 104.59 L745.54 104.94 L748.78 105.30 L751.94 105.67 L755.03 106.06 L758.06 106.46 L761.02 106.87 L763.93 107.30 L766.77 107.74 L769.57 108.19 L772.31 108.65 L775.00 109.13 L777.64 109.62 L780.24 110.12 L782.79 110.64 L785.29 111.17 L787.76 111.72 L790.18 112.27 L792.56 112.84 L794.91 113.43 L797.22 114.02 L799.49 114.64 L801.73 115.26 L803.93 115.90 L806.10 116.55 L808.23 117.21 L810.34 117.89 L812.41 118.59 L814.45 119.29 L816.47 120.01 L818.45 120.75 L820.41 121.50 L822.34 122.26 L824.24 123.04 L826.11 123.83 L827.96 124.63 L829.78 125.45 L831.58 126.29 L833.35 127.13 L835.10 128.00 L836.83 128.88 L838.53 129.77 L840.21 130.68 L841.86 131.60 L843.50 132.54 L845.11 133.49 L846.70 134.46 L848.27 135.44 L849.81 136.44 L851.34 137.45 L852.85 138.48 L854.33 139.52 L855.80 140.58 L857.24 141.66 L858.67 142.75 L860.08 143.86 L861.46 144.99 L862.83 146.13 L864.18 147.29 L865.52 148.46 L866.83 149.66 L868.13 150.86 L869.41 152.09 L870.67 153.33 L871.91 154.59 L873.14 155.87 L874.34 157.17 L875.54 158.48 L876.71 159.82 L877.87 161.17 L879.01 162.54 L880.14 163.92 L881.25 165.33 L882.34 166.76 L883.42 168.20 L884.48 169.67 L885.52 171.15 L886.55 172.66 L887.56 174.19 L888.56 175.73 L889.54 177.30 L890.51 178.89 L891.46 180.50 L892.40 182.14 L893.32 183.79 L894.23 185.47 L895.12 187.17 L896.00 188.90 L896.87 190.65 L897.71 192.42 L898.55 194.22 L899.37 196.04 L900.17 197.89 L900.96 199.76 L901.74 201.66 L902.50 203.59 L903.25 205.55 L903.99 207.53 L904.71 209.55 L905.41 211.59 L906.11 213.66 L906.79 215.77 L907.45 217.90 L908.10 220.07 L908.74 222.27 L909.36 224.51 L909.98 226.78 L910.57 229.09 L911.16 231.44 L911.73 233.82 L912.28 236.24 L912.83 238.71 L913.36 241.21 L913.88 243.76 L914.38 246.36 L914.87 249.00 L915.35 251.69 L915.81 254.43 L916.26 257.23 L916.70 260.07 L917.13 262.98 L917.54 265.94 L917.94 268.97 L918.33 272.06 L918.70 275.22 L919.06 278.46 L919.41 281.77 L919.74 285.15 L920.07 288.63 L920.37 292.19 L920.67 295.85 L920.96 299.61 L921.23 303.48 L921.48 307.47 L921.73 311.58 L921.96 315.83 L922.18 320.23 L922.39 324.79 L922.59 329.54 L922.77 334.48 L922.94 339.64 L923.10 345.05 L923.24 350.74 L923.37 356.76 L923.49 363.15 L923.60 369.99 L923.69 377.36 L923.77 385.40 L923.84 394.30 L923.90 404.35 L923.94 416.05 L923.97 430.41 L923.99 450.17 Z"/></clipPath></defs>
+<g clip-path="url(#shape)"><rect width="1024" height="1024" fill="url(#bg)"/><rect width="1024" height="1024" fill="url(#sheen)"/><path d="M284.3 739.7 A322 322 0 1 1 739.7 739.7" fill="none" stroke="#FFFFFF" stroke-opacity="0.12" stroke-width="44" stroke-linecap="round"/><path class="level" pathLength="270" d="M284.3 739.7 A322 322 0 1 1 739.7 739.7" fill="none" stroke="url(#level)" stroke-width="44" stroke-linecap="round" stroke-opacity="0.55" filter="url(#glow)"/><path class="level" pathLength="270" d="M284.3 739.7 A322 322 0 1 1 739.7 739.7" fill="none" stroke="url(#level)" stroke-width="44" stroke-linecap="round"/><g class="turn"><circle cx="682.6" cy="238.9" r="14" fill="#FFFFFF" fill-opacity="0.9"/></g><g filter="url(#shadow)"><circle cx="512" cy="512" r="238" fill="url(#rim)"/></g><circle cx="512" cy="512" r="212" fill="url(#face)"/><circle cx="512" cy="512" r="236" fill="none" stroke="url(#edge)" stroke-width="5"/><circle cx="512" cy="512" r="30" fill="none" stroke="#FFFFFF" stroke-opacity="0.09" stroke-width="2"/><circle cx="512" cy="512" r="39" fill="none" stroke="#FFFFFF" stroke-opacity="0.05" stroke-width="2"/><circle cx="512" cy="512" r="48" fill="none" stroke="#FFFFFF" stroke-opacity="0.09" stroke-width="2"/><circle cx="512" cy="512" r="57" fill="none" stroke="#FFFFFF" stroke-opacity="0.05" stroke-width="2"/><circle cx="512" cy="512" r="66" fill="none" stroke="#FFFFFF" stroke-opacity="0.09" stroke-width="2"/><circle cx="512" cy="512" r="75" fill="none" stroke="#FFFFFF" stroke-opacity="0.05" stroke-width="2"/><circle cx="512" cy="512" r="84" fill="none" stroke="#FFFFFF" stroke-opacity="0.09" stroke-width="2"/><circle cx="512" cy="512" r="93" fill="none" stroke="#FFFFFF" stroke-opacity="0.05" stroke-width="2"/><circle cx="512" cy="512" r="102" fill="none" stroke="#FFFFFF" stroke-opacity="0.09" stroke-width="2"/><circle cx="512" cy="512" r="111" fill="none" stroke="#FFFFFF" stroke-opacity="0.05" stroke-width="2"/><circle cx="512" cy="512" r="120" fill="none" stroke="#FFFFFF" stroke-opacity="0.09" stroke-width="2"/><circle cx="512" cy="512" r="129" fill="none" stroke="#FFFFFF" stroke-opacity="0.05" stroke-width="2"/><circle cx="512" cy="512" r="138" fill="none" stroke="#FFFFFF" stroke-opacity="0.09" stroke-width="2"/><circle cx="512" cy="512" r="147" fill="none" stroke="#FFFFFF" stroke-opacity="0.05" stroke-width="2"/><circle cx="512" cy="512" r="156" fill="none" stroke="#FFFFFF" stroke-opacity="0.09" stroke-width="2"/><circle cx="512" cy="512" r="165" fill="none" stroke="#FFFFFF" stroke-opacity="0.05" stroke-width="2"/><circle cx="512" cy="512" r="174" fill="none" stroke="#FFFFFF" stroke-opacity="0.09" stroke-width="2"/><circle cx="512" cy="512" r="183" fill="none" stroke="#FFFFFF" stroke-opacity="0.05" stroke-width="2"/><circle cx="512" cy="512" r="192" fill="none" stroke="#FFFFFF" stroke-opacity="0.09" stroke-width="2"/><g class="turn"><line x1="574.5" y1="411.9" x2="610.6" y2="354.3" stroke="#FFC233" stroke-width="40" stroke-linecap="round"/></g></g>
+</svg>
+      <figcaption class="knob-hint" id="knob-hint" aria-hidden="true"></figcaption>
+    </figure>
+    <h1>Steadio</h1>
+    <p class="tagline">Keeps your Mac's audio where you put it.</p>
+    <p class="lede">Connect AirPods and macOS moves your mic to theirs, which drops your music to call quality. Steadio puts it back, and keeps the speakers, headphones and mics you ranked in use.</p>
+    <a class="download" href="https://github.com/mohamedzeina/Steadio/releases/download/v0.2.0/Steadio-0.2.0.dmg">
+      <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2.5v10m0 0-4-4m4 4 4-4M3.5 16.5h13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      Download for Mac
+    </a>
+    <p class="fine">Version 0.2.0 (<a href="https://github.com/mohamedzeina/Steadio/releases/tag/v0.2.0">release notes</a>). Free and open source. macOS 14 or later, Apple silicon and Intel.</p>
+
+    <figure class="shot">
+      <img src="demo.png" width="1200" height="900" alt="The Steadio menu showing the output and input in use and why, including a rule, then the General and Devices tabs of Settings">
+    </figure>
+  </div>
+
+  <section class="grey">
+    <div class="wrap">
+      <h2>What happens when AirPods connect</h2>
+      <p class="intro">macOS moves everything to them in the same second: output, input and system sounds. Steadio waits for macOS to finish, then puts back what you chose. Here's how its Activity tab tells it.</p>
+      <ol class="log">
+        <li><time>10:42:01</time><span>AirPods Pro connected</span></li>
+        <li><time>10:42:01</time><span><span class="who">macOS</span>Output, input and alerts moved to AirPods Pro</span></li>
+        <li class="steadio"><time>10:42:03</time><span><span class="who">Steadio</span>Input moved back to MacBook Pro Microphone. Output stays on AirPods, at full quality.</span></li>
+        <li><time>18:15:40</time><span>AirPods Pro disconnected. Steadio keeps the speakers you ranked next.</span></li>
+      </ol>
+    </div>
+  </section>
+
+  <section id="features">
+    <div class="wrap">
+      <h2>Set it once. It stays set.</h2>
+      <p class="intro">Steadio lives in the menu bar. It shows what's in use and why, and only steps in when something moves your audio without asking.</p>
+      <ul class="features">
+        <li>
+          <h3>Rank your devices</h3>
+          <p>Drag outputs and inputs into order. Steadio uses the highest one that's connected, after a device comes or goes, when the Mac wakes, and at launch.</p>
+        </li>
+        <li>
+          <h3>Keep your mic with AirPods</h3>
+          <p>Put your Mac's mic first and AirPods become an output only. If a headset mic does drop playback to call quality, the menu tells you.</p>
+        </li>
+        <li>
+          <h3>Rules for context</h3>
+          <p>"When Zoom is running, use the headset." "When the desk display is connected, use its speakers." The first rule that matches wins.</p>
+        </li>
+        <li>
+          <h3>Your picks win</h3>
+          <p>Choose a device by hand, from Steadio or Control Center, and Steadio leaves it alone until it disconnects.</p>
+        </li>
+        <li>
+          <h3>Lid closed</h3>
+          <p>A closed MacBook's mic can't hear you, so Steadio moves to the next mic you ranked, and back when you open it.</p>
+        </li>
+        <li>
+          <h3>Devices you never want</h3>
+          <p>Mark a monitor's speakers or a virtual device "Never Use Automatically". If macOS picks one, Steadio moves off it.</p>
+        </li>
+        <li>
+          <h3>Says why</h3>
+          <p>Each device in the menu has its reason: "Top of your ranking", "Rule · Zoom is running", "Your pick". AirPods battery shows for left, right and case.</p>
+        </li>
+        <li>
+          <h3>Stays out of the way</h3>
+          <p>Cycle outputs with <kbd>⌃</kbd><kbd>⌥</kbd><kbd>O</kbd>. Optional notifications, Pause for 1 hour, Open at Login. Works with VoiceOver and the keyboard.</p>
+        </li>
+      </ul>
+    </div>
+  </section>
+
+  <section id="privacy">
+    <div class="wrap">
+      <h2>Reads devices, never audio</h2>
+      <p class="intro">Steadio never records or plays anything, and it doesn't use the microphone. There are no analytics and no crash reports. The one network request is a daily update check, which you can turn off in Settings.</p>
+      <ul class="reads">
+        <li><strong>Audio devices in use</strong><span>The whole point</span></li>
+        <li><strong>Running apps</strong><span>For rules like "when Zoom is running"</span></li>
+        <li><strong>Connected displays</strong><span>For rules about your desk display</span></li>
+        <li><strong>Bluetooth battery</strong><span>To show AirPods battery</span></li>
+        <li><strong>Lid closed or open</strong><span>To skip the built-in mic when it can't hear you</span></li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="grey" id="faq">
+    <div class="narrow">
+      <h2>Questions</h2>
+      <div class="faq">
+        <details>
+          <summary>Is it really free?</summary>
+          <p>Yes. Steadio is open source under the MIT license. There's no account, trial, subscription or ads.</p>
+        </details>
+        <details>
+          <summary>Why does macOS warn me the first time I open it?</summary>
+          <p>Apple only skips the warning for apps notarized with a paid developer account, and Steadio is a free project. You allow it once in Privacy &amp; Security, as the install steps below show. The code is all on GitHub if you'd rather build it yourself.</p>
+        </details>
+        <details>
+          <summary>Does it work with headphones other than AirPods?</summary>
+          <p>Yes. Steadio works with any device macOS lists in Sound settings: Bluetooth and USB headsets, audio interfaces, displays with speakers, docks and virtual devices.</p>
+        </details>
+        <details>
+          <summary>Can it send different apps to different devices?</summary>
+          <p>No. Steadio sets the Mac's output and input for everything. Sending Spotify to the speakers and Zoom to a headset needs a virtual audio driver, like the one SoundSource uses.</p>
+        </details>
+        <details>
+          <summary>How is it different from Audio Lock or AirMate?</summary>
+          <p>They bring back one saved device. Steadio ranks several devices for both output and input, adds rules for apps and displays, respects devices you pick by hand, and handles the lid being closed.</p>
+        </details>
+        <details>
+          <summary>How do I uninstall it?</summary>
+          <p>Choose Quit in Steadio's menu and drag Steadio from Applications to the Trash. Its settings are in <code>~/Library/Application Support/Steadio</code>. With Homebrew, run <code>brew uninstall --zap --cask steadio</code>, which removes both.</p>
+        </details>
+        <details>
+          <summary>Something went wrong. Where do I report it?</summary>
+          <p>Open an <a href="https://github.com/mohamedzeina/Steadio/issues">issue on GitHub</a>. Settings, then Activity, then Copy as Text gives a list of recent switches that helps a lot.</p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <section id="install">
+    <div class="narrow">
+      <h2>Install</h2>
+      <p class="intro">Steadio is free, so it isn't notarized by Apple: that needs a paid developer account. macOS asks you to allow it once.</p>
+
+      <ol class="steps">
+        <li><a href="https://github.com/mohamedzeina/Steadio/releases/download/v0.2.0/Steadio-0.2.0.dmg">Download Steadio</a>, open the disk image and drag Steadio into Applications.</li>
+        <li>Open Steadio from Applications. macOS says it can't check it for malicious software. Click <strong>Done</strong>.</li>
+        <li>Open <strong>System Settings</strong>, then <strong>Privacy &amp; Security</strong>. Scroll down and click <strong>Open Anyway</strong> next to "Steadio was blocked", and confirm with your password.</li>
+        <li>Steadio asks which mic to keep and where sound should play first. After that it lives in the menu bar, and updates itself.</li>
+      </ol>
+      <p class="note">On macOS 14, Control-click Steadio in Applications and choose Open instead of steps 2 and 3.</p>
+
+      <h3>With Homebrew</h3>
+      <pre><code>brew tap mohamedzeina/steadio https://github.com/mohamedzeina/Steadio
+brew trust mohamedzeina/steadio
+brew install --cask steadio</code></pre>
+
+      <div class="other">
+        <h3>From source</h3>
+        <p>The code is on <a href="https://github.com/mohamedzeina/Steadio">GitHub</a> under the MIT license. The README has the steps to build it.</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p>© 2026 Mohamed Zeina. Free and open source, under the MIT license.</p>
+    <nav aria-label="Links">
+      <a href="https://github.com/mohamedzeina/Steadio">GitHub</a>
+      <a href="https://github.com/mohamedzeina/Steadio/releases">Release notes</a>
+      <a href="https://github.com/mohamedzeina/Steadio/issues">Report a problem</a>
+    </nav>
+  </div>
+</footer>
+
+<script>
+(() => {
+  const knob = document.getElementById("knob");
+  const hint = document.getElementById("knob-hint");
+
+  // --t is how far the knob is turned from its setting, in degrees
+  // clockwise. The setting is 58°; the travel runs from 225° to -45°.
+  const SETTING = 58, LOW = -45, HIGH = 225;
+  const set = (t) => knob.style.setProperty("--t", t);
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  const springBack = (message) => {
+    knob.classList.add("returning");
+    requestAnimationFrame(() => set(0));
+    if (message) hint.textContent = message;
+  };
+  knob.addEventListener("transitionend", () => knob.classList.remove("returning"));
+
+  // On load, the knob starts where macOS would leave it and settles back.
+  if (!still) {
+    set(SETTING - LOW);
+    setTimeout(() => springBack(), 600);
+  }
+  hint.textContent = "Try turning the knob.";
+
+  // Turning it by hand: it follows the pointer, then springs back.
+  const angleAt = (event) => {
+    // The knob's centre is at (512, 512) in the drawing.
+    const m = knob.getScreenCTM();
+    const x = event.clientX - (m.a * 512 + m.e);
+    const y = (m.d * 512 + m.f) - event.clientY;
+    let a = Math.atan2(y, x) * 180 / Math.PI;
+    if (a < -135) a += 360;
+    return Math.min(HIGH, Math.max(LOW, a));
+  };
+
+  let dragging = false, moved = 0;
+  knob.addEventListener("pointerdown", (event) => {
+    dragging = true;
+    moved = 0;
+    knob.classList.remove("returning");
+    knob.classList.add("dragging");
+    knob.setPointerCapture(event.pointerId);
+    set(SETTING - angleAt(event));
+  });
+  knob.addEventListener("pointermove", (event) => {
+    if (!dragging) return;
+    const t = SETTING - angleAt(event);
+    moved = Math.max(moved, Math.abs(t));
+    set(t);
+  });
+  const release = () => {
+    if (!dragging) return;
+    dragging = false;
+    knob.classList.remove("dragging");
+    springBack(moved > 8 ? "Steadio put it back." : null);
+  };
+  knob.addEventListener("pointerup", release);
+  knob.addEventListener("pointercancel", release);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,46 @@
+name: Site
+
+# Publishes site/ to GitHub Pages: https://mohamedzeina.github.io/Steadio/
+# Needs Settings → Pages → Source set to "GitHub Actions" once.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - site/**
+      - Design/logo-256.png
+      - Design/demo.png
+      - .github/workflows/site.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      # The icon and demo live in Design/; copy them in rather than keep
+      # a second copy in the repository.
+      - name: Assemble
+        run: |
+          mkdir -p _site
+          cp site/index.html Design/logo-256.png Design/demo.png _site/
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+      - id: deployment
+        uses: actions/deploy-pages@v4

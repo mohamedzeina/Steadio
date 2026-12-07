@@ -132,4 +132,5 @@ Done when "when Zoom is running, use the headset" works.
 - [x] **S-72 Auto-updates** with Sparkle 2: a daily check of `appcast.xml` on GitHub, signed with an EdDSA key (`scripts/release.sh`). Settings → General can turn it off.
 - [x] **S-73 README:** demo GIF, install steps, how it compares with Audio Lock, Glued and AirMate.
 - [x] **S-74 Homebrew cask.** Homebrew's main cask list refuses apps that fail Gatekeeper since 2026-09-01, so the cask lives in this repo's own tap (`Casks/steadio.rb`); Homebrew 7 also needs `brew trust` for third-party taps.
+- [x] **S-76 Website:** a landing page in `site/`, published to GitHub Pages (https://mohamedzeina.github.io/Steadio/) by `.github/workflows/site.yml`. `scripts/release.sh` updates its download link.
 - [ ] **S-75 Launch:** r/macapps post and Show HN, plus a short write-up on taming CoreAudio from Swift.
