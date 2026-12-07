@@ -52,6 +52,20 @@ Open Steadio from Applications, not from the disk image: macOS remembers where O
 
 You only do steps 3 and 4 once. macOS asks because Steadio isn't notarized: that needs a paid Apple Developer account. The code is all here, and you can [build it yourself](#building-from-source) instead.
 
+### With Homebrew
+
+Steadio has its own tap, since Homebrew's main list only takes notarized apps:
+
+```sh
+brew tap mohamedzeina/steadio https://github.com/mohamedzeina/Steadio
+brew trust mohamedzeina/steadio
+brew install --cask steadio
+```
+
+The first launch still needs steps 3 and 4 above.
+
+### Skipping the first-launch check
+
 If you prefer Terminal, this does the same as steps 3 and 4:
 
 ```sh
