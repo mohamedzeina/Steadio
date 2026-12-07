@@ -1,6 +1,6 @@
 #!/bin/sh
 # Prepare a release (S-72): build the disk image, sign it for Sparkle,
-# add it to appcast.xml and point the Homebrew cask at it.
+# add it to appcast.xml and point the Homebrew cask and the site at it.
 #
 #   scripts/release.sh
 #
@@ -10,7 +10,7 @@
 # SUPublicEDKey in scripts/Info.plist.
 #
 # Nothing is published here. Afterwards, upload the DMG to a GitHub
-# release, then commit and push appcast.xml and the cask: the appcast
+# release, then commit and push appcast.xml, the cask and the site: they
 # must not point at a download that doesn't exist yet.
 set -eu
 cd "$(dirname "$0")/.."
@@ -59,6 +59,13 @@ sed -i '' \
     -e "s/^  sha256 \".*\"/  sha256 \"$sha256\"/" \
     Casks/steadio.rb
 
+# The site's download link and version line.
+sed -i '' -E \
+    -e "s#download/v[0-9]+\.[0-9]+\.[0-9]+/Steadio-[0-9]+\.[0-9]+\.[0-9]+\.dmg#download/v$version/Steadio-$version.dmg#g" \
+    -e "s#releases/tag/v[0-9]+\.[0-9]+\.[0-9]+#releases/tag/v$version#g" \
+    -e "s/Version [0-9]+\.[0-9]+\.[0-9]+ /Version $version /" \
+    site/index.html
+
 cat <<EOF
 
 Steadio $version is ready:
@@ -67,5 +74,5 @@ Steadio $version is ready:
 
 Next:
   1. On GitHub, draft release v$version and upload $dmg.
-  2. Publish it, then commit and push appcast.xml and Casks/steadio.rb.
+  2. Publish it, then commit and push appcast.xml, Casks/steadio.rb and site/index.html.
 EOF
