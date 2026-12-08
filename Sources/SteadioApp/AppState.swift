@@ -1,6 +1,12 @@
 import AppKit
 import Observation
+import os
 import SteadioCore
+
+/// Every switch also goes to the system log, so a problem leaves a record
+/// after the Activity tab has moved on: `log show --predicate
+/// 'subsystem == "io.github.mohamedzeina.steadio" && category == "switches"' --info`.
+private let switchLog = Logger(subsystem: "io.github.mohamedzeina.steadio", category: "switches")
 
 enum SettingsTab: Hashable {
     case general, devices, rules, activity, about
@@ -133,7 +139,9 @@ final class AppState {
     }
 
     private func log(_ role: DefaultRole, _ uid: String?, _ kind: ActivityLog.Entry.Kind) {
-        activity.add(.init(date: .now, role: role, deviceName: uid.map(name(of:)) ?? "", kind: kind))
+        let entry = ActivityLog.Entry(date: .now, role: role, deviceName: uid.map(name(of:)) ?? "", kind: kind)
+        activity.add(entry)
+        switchLog.notice("\(entry.title, privacy: .public) (\(entry.detail, privacy: .public)) [\(uid ?? "-", privacy: .public)]")
     }
 
     /// The first-run setup (S-62); also from the menu's Set Up card.
