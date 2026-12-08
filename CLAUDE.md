@@ -2,11 +2,14 @@
 
 Steadio is a macOS menu bar app that keeps audio devices where the user wants them: device priority, mic pinning when AirPods connect, and context rules. See `README.md` for the product and `BACKLOG.md` for the plan. **`BACKLOG.md` is the source of truth for what's done and what's next.**
 
-## Where we left off (2026-12-07, end of session)
+## Where we left off (2026-12-09, end of session)
 
 - **Milestones:** M0 to M6 are done. M7 release: everything is done except S-75 launch. S-25 (AirPlay) was dropped: not needed.
 - **Released:** v0.1.0 (S-71, tag at `8df1175`) and v0.2.0, the first with Sparkle updates (S-72). The 0.2.0 DMG on GitHub matches the local build (sha256 `ae30956e…`), and `appcast.xml` and the cask point at it. v0.1.0 users have to update by hand once. Mohamed exported the Sparkle private key to back it up.
 - **Live:** the website (S-76) at https://mohamedzeina.github.io/Steadio/, and the Homebrew tap (S-74).
+- **Since 0.2.0 (on `main`, not released yet):** every switch is also written to the system log, category `switches` (`b635253`; see Facts learned). `scripts/downloads.sh` prints GitHub download counts per release (`cf1a494`). The site shows a live download count under the Download button (`162f2b0`, restyled as a badge in `72b5231`), fetched from GitHub's API in the visitor's browser.
+- **Google Meet check (2026-12-08):** Mohamed saw Meet pick other devices than Steadio's once; on a retest Meet used the system defaults. The likely cause was Meet or Chrome remembering a specific device ("Same as System" avoids it). No Steadio bug found.
+- **Sibling project:** Stowaway (`../Stowaway`, https://github.com/mohamedzeina/Stowaway), a background-items inspector, started 2026-12-08 from Project-Researcher's checked idea list. It follows Steadio's layout and process.
 - **Open for the next session:**
   - S-75 launch: drafts in `docs/launch/` (Reddit, Show HN, CoreAudio article). They're local only, kept out of git by `.git/info/exclude`. Mohamed posts them himself; tick S-75 after.
   - Domain: maybe later (`steadioapp.com` looked free). Adding one means a DNS record plus `site/CNAME`; GitHub redirects github.io links to it.
@@ -61,6 +64,7 @@ Steadio is a macOS menu bar app that keeps audio devices where the user wants th
 - Mohamed's icon style is Dark (`AppleIconAppearanceTheme = RegularDark`), so `NSWorkspace` icons on this Mac render the dark variant: black background. Use `ictool --rendition Default` to see the default look.
 - To read what VoiceOver sees, walk the app's `AXUIElement` tree (`AXUIElementCreateApplication`, `kAXChildrenAttribute`, `AXUIElementCopyActionNames`); it works for the open menu bar panel too.
 - An `NSHostingView` as a borderless panel's content view, with SwiftUI pushing min/max sizes onto the window, can loop on layout until AppKit throws `NSGenericException` (the S-61 panel crashed this way). `SwitchHUD` keeps the hosting view in a plain container with `sizingOptions = [.intrinsicContentSize]` and sizes the panel itself.
+- Switches go to the unified log too (category `switches`): `/usr/bin/log show --last 1h --predicate 'subsystem == "io.github.mohamedzeina.steadio" && category == "switches"' --info`, or `log stream` with the same predicate to watch live.
 - In zsh, `log` is a shell builtin; use `/usr/bin/log show --predicate 'subsystem == "io.github.mohamedzeina.steadio"' --info`. The app logs notification permission there.
 - A menu-bar-only (`.accessory`) app's Settings window stays inactive (grey traffic lights). `SettingsView` switches to `.regular` while it's open and back on close.
 - When AirPods connect, macOS moves output, input **and alerts** to them in the same second (seen with `steadio watch`, S-13), and moves all three back on disconnect. That's the core problem Steadio solves.
