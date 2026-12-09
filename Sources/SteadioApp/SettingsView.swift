@@ -32,7 +32,7 @@ struct SettingsView: View {
         // Steadio acts like a normal app (Dock, ⌘-Tab), then steps back.
         .onAppear {
             state.windowOpened()
-            NSApp.activate(ignoringOtherApps: true)
+            NSApp.activate()
             // SwiftUI's Settings window can only be closed; let it be
             // minimised and zoomed too, like other windows.
             DispatchQueue.main.async {

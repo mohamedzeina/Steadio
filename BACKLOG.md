@@ -126,7 +126,7 @@ Done when "when Zoom is running, use the headset" works.
 - [~] **S-66 SwiftUI review fixes** (2026-12-09). A review against Apple's SwiftUI guidance (the swiftui-specialist and swiftui-whats-new-27 skills from Xcode) found no outdated SwiftUI APIs and correct list identity throughout; these are its findings, one commit each:
   - [x] a. The menu panel stops redrawing on every app launch and quit. `AppState.ruleState` stores only what the rules look at (`RuleContext.relevant(to:)`, 3 tests), so the panel depends on it instead of on every running app.
   - [x] b. Rule rows look up each app's icon once, not on every redraw: `ConditionIcon` caches found icons by bundle ID. App-target code, so no unit test; checked that it builds.
-  - [ ] c. `NSApp.activate()` instead of the deprecated `activate(ignoringOtherApps:)`.
+  - [x] c. `NSApp.activate()` instead of the deprecated `activate(ignoringOtherApps:)` (`SettingsView`), as the rest of the app already does.
   - [ ] d. `.menuStyle(.button)` with `.buttonStyle(.borderless)` instead of the soft-deprecated `.borderlessButton`.
   - [ ] e. The welcome window respects Reduce Motion.
   - [ ] f. Esc skips the welcome window.
