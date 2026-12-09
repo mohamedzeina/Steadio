@@ -2,12 +2,12 @@
 
 Steadio is a macOS menu bar app that keeps audio devices where the user wants them: device priority, mic pinning when AirPods connect, and context rules. See `README.md` for the product and `BACKLOG.md` for the plan. **`BACKLOG.md` is the source of truth for what's done and what's next.**
 
-## Where we left off (2026-12-09, end of session)
+## Where we left off (2026-12-09)
 
-- **Milestones:** M0 to M6 are done. M7 release: everything is done except S-75 launch. S-25 (AirPlay) was dropped: not needed.
+- **Milestones:** M0 to M6 are done, S-66 included. M7 release: everything is done except S-75 launch. S-25 (AirPlay) was dropped: not needed.
 - **Released:** v0.1.0 (S-71, tag at `8df1175`) and v0.2.0, the first with Sparkle updates (S-72). The 0.2.0 DMG on GitHub matches the local build (sha256 `ae30956e…`), and `appcast.xml` and the cask point at it. v0.1.0 users have to update by hand once. Mohamed exported the Sparkle private key to back it up.
 - **Live:** the website (S-76) at https://mohamedzeina.github.io/Steadio/, and the Homebrew tap (S-74).
-- **Since 0.2.0 (on `main`, not released yet):** every switch is also written to the system log, category `switches` (`b635253`; see Facts learned). `scripts/downloads.sh` prints GitHub download counts per release (`cf1a494`). The site shows a live download count under the Download button (`162f2b0`, restyled as a badge in `72b5231`), fetched from GitHub's API in the visitor's browser.
+- **v0.2.1 (2026-12-09):** the switch log (category `switches`, see Facts learned) and S-66, the SwiftUI review fixes (checked by hand before release). The DMG on GitHub matches the local build (sha256 `1763fa79…`); `appcast.xml`, the cask and the site point at it. It's the first update 0.2.0 users get through Sparkle. Also on `main`: `scripts/downloads.sh` (download counts per release) and the site's live download badge.
 - **Google Meet check (2026-12-08):** Mohamed saw Meet pick other devices than Steadio's once; on a retest Meet used the system defaults. The likely cause was Meet or Chrome remembering a specific device ("Same as System" avoids it). No Steadio bug found.
 - **Sibling project:** Stowaway (`../Stowaway`, https://github.com/mohamedzeina/Stowaway), a background-items inspector, started 2026-12-08 from Project-Researcher's checked idea list. It follows Steadio's layout and process.
 - **Open for the next session:**
