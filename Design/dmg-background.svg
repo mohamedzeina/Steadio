@@ -9,6 +9,10 @@
     <path d="M240 150 H318"/>
     <path d="M302 134 L320 150 L302 166"/>
   </g>
-  <text x="280" y="296" text-anchor="middle" fill="#8E8E93"
+  <text x="280" y="286" text-anchor="middle" fill="#8E8E93"
         font-family="SF Pro Text, Helvetica Neue, Helvetica, sans-serif" font-size="14">Drag Steadio to Applications</text>
+  <!-- S-78: the first launch is blocked until it's allowed, so say so here,
+       where people look just before they open it. -->
+  <text x="280" y="310" text-anchor="middle" fill="#8E8E93"
+        font-family="SF Pro Text, Helvetica Neue, Helvetica, sans-serif" font-size="12">First launch: allow it in System Settings → Privacy &amp; Security</text>
 </svg>
