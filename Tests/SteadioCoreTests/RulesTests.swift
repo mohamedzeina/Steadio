@@ -92,6 +92,33 @@ import Testing
         #expect(try store.load().rules == settings.rules)
     }
 
+    @Test func relevantContextKeepsOnlyWhatRulesName() {
+        let context = RuleContext(runningApps: ["us.zoom.xos", "com.apple.Safari", "com.spotify.client"],
+                                  displays: ["lg", "dell"])
+        let rules = [headsetRule(), Rule(condition: .displayConnected(id: "lg", name: "LG"))]
+        #expect(context.relevant(to: rules) == RuleContext(runningApps: ["us.zoom.xos"], displays: ["lg"]))
+        #expect(context.relevant(to: []) == RuleContext())
+    }
+
+    @Test func relevantContextIgnoresAppsNoRuleNames() {
+        let rules = [headsetRule()]
+        let before = RuleContext(runningApps: ["us.zoom.xos"]).relevant(to: rules)
+        let safariLaunched = RuleContext(runningApps: ["us.zoom.xos", "com.apple.Safari"]).relevant(to: rules)
+        #expect(before == safariLaunched)
+        let zoomQuit = RuleContext(runningApps: ["com.apple.Safari"]).relevant(to: rules)
+        #expect(zoomQuit != before)
+    }
+
+    @Test(arguments: [DefaultRole.output, .input])
+    func rulesMatchTheSameOnTheRelevantContext(role: DefaultRole) {
+        let rules = [headsetRule(), Rule(condition: .displayConnected(id: "lg", name: "LG"), output: Fixtures.speakers.uid)]
+        let usable = Set(devices.map(\.uid))
+        for context in [RuleContext(), zoomRunning, RuleContext(runningApps: ["x"], displays: ["lg", "dell"])] {
+            #expect(rules.match(role, context: context, usable: usable)?.uid
+                == rules.match(role, context: context.relevant(to: rules), usable: usable)?.uid)
+        }
+    }
+
     @MainActor
     @Test func switcherFollowsTheAppComingAndGoing() throws {
         let system = FakeAudioSystem(devices: devices,

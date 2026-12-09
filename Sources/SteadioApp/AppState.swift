@@ -34,6 +34,7 @@ final class AppState {
             if settings.autoSwitch && !oldValue.autoSwitch { switcher.applyNow() }
             // A new, edited or re-enabled rule may apply right now.
             else if settings.rules != oldValue.rules { switcher.applyNow() }
+            if settings.rules != oldValue.rules { updateRuleState() }
             if settings.cycleShortcut != oldValue.cycleShortcut { registerShortcut() }
         }
     }
@@ -205,13 +206,23 @@ final class AppState {
         menu.devices.first { $0.uid == uid }?.name ?? settings.deviceNames[uid] ?? uid
     }
 
+    /// What the rules can see of the Mac, stored so the menu only redraws
+    /// when it changes: not at every app launch, only when one a rule
+    /// names starts or quits (S-66).
+    private(set) var ruleState = RuleContext()
+
+    private func updateRuleState() {
+        let relevant = ruleContext.context.relevant(to: settings.rules)
+        if relevant != ruleState { ruleState = relevant }
+    }
+
     /// The menu's status line for `role`.
     func status(_ role: DefaultRole) -> RoleStatus {
         RoleStatus(role, devices: menu.devices, defaults: menu.defaults, priorities: settings.priorities,
                    paused: isPaused, enabled: settings.autoSwitch, manualPick: manualPicks[role],
                    backedOffUntil: switcher.isBackedOff(role) ? switcher.backedOff[role] : nil,
                    unavailable: unavailable, ignored: settings.ignored[role],
-                   rules: settings.rules, context: ruleContext.context,
+                   rules: settings.rules, context: ruleState,
                    standIn: switcher.standIns[role])
     }
 
@@ -232,9 +243,12 @@ final class AppState {
         }
         // Before the switcher, so its first apply sees the rules' context.
         ruleContext.start { [weak self] in
-            guard let self, !settings.rules.isEmpty else { return }
+            guard let self else { return }
+            updateRuleState()
+            guard !settings.rules.isEmpty else { return }
             switcher.contextChanged()
         }
+        updateRuleState()
         switcher.start()
         batteries.start { [weak self] in
             self?.menu.devices.contains { $0.transport.isBluetooth } ?? false

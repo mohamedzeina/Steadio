@@ -78,6 +78,23 @@ public struct RuleContext: Sendable, Equatable {
     }
 }
 
+extension RuleContext {
+    /// Only what `rules` look at: the apps and displays their conditions
+    /// name. Rules match the same against it as against the whole context,
+    /// but it only changes when a rule's outcome could, so the menu can
+    /// depend on it without redrawing at every app launch (S-66).
+    public func relevant(to rules: [Rule]) -> RuleContext {
+        var apps = Set<String>(), screens = Set<String>()
+        for rule in rules {
+            switch rule.condition {
+            case let .appRunning(bundleID, _): apps.insert(bundleID)
+            case let .displayConnected(id, _): screens.insert(id)
+            }
+        }
+        return RuleContext(runningApps: runningApps.intersection(apps), displays: displays.intersection(screens))
+    }
+}
+
 extension Array where Element == Rule {
     /// The first rule that applies to `role`, and the device it wants,
     /// among devices in `usable`.
