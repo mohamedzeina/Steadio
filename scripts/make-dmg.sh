@@ -80,5 +80,11 @@ trap - EXIT
 hdiutil convert -quiet "$rw" -format UDZO -imagekey zlib-level=9 -o "$dmg"
 rm -f "$rw"
 
+# The app is in the image now. A Steadio.app left in build/ shows up in
+# Launchpad and the Apps view next to the installed one, so remove it.
+/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister \
+    -u "$(pwd)/build/Steadio.app" 2>/dev/null || true
+rm -rf build/Steadio.app
+
 echo "built $dmg"
 shasum -a 256 "$dmg"
