@@ -136,7 +136,7 @@ Done when "when Zoom is running, use the headset" works.
   - [x] j. Deleting a rule asks first ("Delete this rule?"), from the minus button, the context menu and VoiceOver's actions. A confirmation rather than undo: a menu bar app's Settings window has no Edit menu for ⌘Z.
   - Not done: localization (English only for now); `Tab` (needs macOS 15); `reorderable()` (needs macOS 27 and the CI Xcode lacks it).
 - [x] **S-67 Check Now** next to the daily update switch in Settings → General, so checking right away doesn't mean finding the About tab.
-- [ ] **S-65 Spotlight and Shortcuts actions** with App Intents ("Switch output to headphones").
+- [ ] **S-65 Spotlight and Shortcuts actions** with App Intents ("Switch output to headphones"). **Parked on branch `s-65-app-intents`** (2026-12-09): Switch Output, Switch Input, Switch to Next Output, Pause and Resume, with App Shortcuts. No Xcode project needed: `bundle-app.sh` builds with the compiler's const values and runs `appintentsmetadataprocessor`, and Shortcuts lists the actions. But running one fails (`LinkDaemon.ProcessRegistry error 0`): macOS only runs App Intents for apps whose signature has a team ID, and releases are ad-hoc signed (S-70). Merge it if Steadio gets a Developer ID.
 
 ## M7 Release
 
