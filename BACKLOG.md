@@ -123,7 +123,7 @@ Done when "when Zoom is running, use the headset" works.
 - [x] **S-62 First-run onboarding:** pick your main output and mic in under a minute.
 - [x] **S-63 Diagnostics:** a log of recent switches and why, exportable for bug reports. Settings → Activity lists the last 200 changes (Steadio's with the reason, macOS's, yours, back-offs) until Steadio quits; Copy as Text adds the version, macOS and devices. `ActivityLog` in core; the switcher reports via `onApply`, `onObserve`, `onBackOff`.
 - [x] **S-64 Accessibility:** VoiceOver labels and full keyboard navigation. Menu cards read as one sentence ("Output: AirPods Pro", then the status, warning and battery); icon-only buttons are named; the current device in a list is "selected". Settings rows with small buttons are one element with named actions (move, remove, never use, allow, turn a rule on or off). Switches and pickers carry their row's title, decorative icons are hidden, Reduce Motion turns off the panel animation, and the shortcut's panel is announced. Checked through the accessibility tree and by hand with VoiceOver.
-- [~] **S-66 SwiftUI review fixes** (2026-12-09). A review against Apple's SwiftUI guidance (the swiftui-specialist and swiftui-whats-new-27 skills from Xcode) found no outdated SwiftUI APIs and correct list identity throughout; these are its findings, one commit each:
+- [x] **S-66 SwiftUI review fixes** (2026-12-09). A review against Apple's SwiftUI guidance (the swiftui-specialist and swiftui-whats-new-27 skills from Xcode) found no outdated SwiftUI APIs and correct list identity throughout; these are its findings, one commit each:
   - [x] a. The menu panel stops redrawing on every app launch and quit. `AppState.ruleState` stores only what the rules look at (`RuleContext.relevant(to:)`, 3 tests), so the panel depends on it instead of on every running app.
   - [x] b. Rule rows look up each app's icon once, not on every redraw: `ConditionIcon` caches found icons by bundle ID. App-target code, so no unit test; checked that it builds.
   - [x] c. `NSApp.activate()` instead of the deprecated `activate(ignoringOtherApps:)` (`SettingsView`), as the rest of the app already does.
@@ -133,7 +133,7 @@ Done when "when Zoom is running, use the headset" works.
   - [x] g. The menu's role row, the Available and Ignored rows and the welcome steps become their own views.
   - [x] h. Key-path bindings instead of hand-written get/set bindings where they fit.
   - [x] i. Rows are given their data instead of looking it up in the whole model.
-  - [ ] j. Deleting a rule can be undone.
+  - [x] j. Deleting a rule asks first ("Delete this rule?"), from the minus button, the context menu and VoiceOver's actions. A confirmation rather than undo: a menu bar app's Settings window has no Edit menu for ⌘Z.
   - Not done: localization (English only for now); `Tab` (needs macOS 15); `reorderable()` (needs macOS 27 and the CI Xcode lacks it).
 - [ ] **S-65 Spotlight and Shortcuts actions** with App Intents ("Switch output to headphones").
 

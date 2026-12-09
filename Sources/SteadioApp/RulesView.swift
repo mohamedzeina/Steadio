@@ -6,6 +6,9 @@ import SwiftUI
 struct RulesTab: View {
     @Bindable var state: AppState
     @State private var editing: Rule?
+    /// The rule waiting for "Delete" to be confirmed.
+    @State private var deleting: Rule?
+    @State private var confirmsDelete = false
 
     private var rules: [Rule] { state.settings.rules }
 
@@ -31,7 +34,7 @@ struct RulesTab: View {
                 }
                 ForEach(Array(rules.enumerated()), id: \.element.id) { index, rule in
                     RuleRow(rule: rule, devicesSummary: devicesSummary(rule, names: state), index: index, count: rules.count,
-                            state: state) { editing = rule }
+                            state: state, delete: { deleting = rule; confirmsDelete = true }) { editing = rule }
                 }
                 .onMove { source, destination in
                     state.settings.rules.move(fromOffsets: source, toOffset: destination)
@@ -55,6 +58,13 @@ struct RulesTab: View {
         }
         .formStyle(.grouped)
         .animation(.default, value: rules)
+        .confirmationDialog("Delete this rule?", isPresented: $confirmsDelete, presenting: deleting) { rule in
+            Button("Delete Rule", role: .destructive) {
+                state.settings.rules.removeAll { $0.id == rule.id }
+            }
+        } message: { rule in
+            Text("Steadio stops following \"When \(rule.condition.summary)\".")
+        }
         .sheet(item: $editing) { rule in
             RuleEditor(state: state, rule: rule) { saved in
                 if let index = state.settings.rules.firstIndex(where: { $0.id == saved.id }) {
@@ -88,6 +98,7 @@ private struct RuleRow: View {
     let index: Int
     let count: Int
     @Bindable var state: AppState
+    let delete: () -> Void
     let edit: () -> Void
 
     var body: some View {
@@ -112,9 +123,7 @@ private struct RuleRow: View {
             HStack(spacing: 2) {
                 arrow("chevron.up", to: index - 1, disabled: index == 0, help: "Check earlier")
                 arrow("chevron.down", to: index + 1, disabled: index == count - 1, help: "Check later")
-                Button {
-                    state.settings.rules.removeAll { $0.id == rule.id }
-                } label: {
+                Button(action: delete) {
                     Image(systemName: "minus.circle.fill")
                         .symbolRenderingMode(.hierarchical)
                         .frame(width: 22, height: 22)
@@ -132,7 +141,7 @@ private struct RuleRow: View {
         .padding(.vertical, 2)
         .contextMenu {
             Button("Edit…", action: edit)
-            Button("Delete", role: .destructive) { state.settings.rules.removeAll { $0.id == rule.id } }
+            Button("Delete…", role: .destructive, action: delete)
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Rule \(index + 1): when \(rule.condition.summary)")
@@ -142,7 +151,7 @@ private struct RuleRow: View {
             Button(rule.isEnabled ? "Turn off" : "Turn on") { state.settings[ruleEnabled: rule.id].toggle() }
             if index > 0 { Button("Check earlier") { moveTo(index - 1) } }
             if index < count - 1 { Button("Check later") { moveTo(index + 1) } }
-            Button("Delete") { state.settings.rules.removeAll { $0.id == rule.id } }
+            Button("Delete", action: delete)
         }
     }
 
