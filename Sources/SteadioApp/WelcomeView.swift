@@ -266,6 +266,7 @@ private struct WelcomeView: View {
         HStack {
             if step == .welcome {
                 Button("Skip") { skip() }
+                    .keyboardShortcut(.cancelAction)
                     .buttonStyle(.borderless)
                     .foregroundStyle(.secondary)
             } else if step != .done {
