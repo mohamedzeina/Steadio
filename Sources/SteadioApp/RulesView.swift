@@ -173,12 +173,25 @@ private struct RuleRow: View {
 private struct ConditionIcon: View {
     let condition: Rule.Condition
 
+    /// Icons by bundle ID, looked up once rather than at every redraw of a
+    /// rule row (S-66). Only found icons are kept, so an app installed
+    /// later still gets its icon.
+    @MainActor private static var icons: [String: NSImage] = [:]
+
+    @MainActor private static func icon(for bundleID: String) -> NSImage? {
+        if let icon = icons[bundleID] { return icon }
+        guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID) else { return nil }
+        let icon = NSWorkspace.shared.icon(forFile: url.path)
+        icons[bundleID] = icon
+        return icon
+    }
+
     var body: some View {
         Group {
             switch condition {
             case let .appRunning(bundleID, _):
-                if let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID) {
-                    Image(nsImage: NSWorkspace.shared.icon(forFile: url.path))
+                if let icon = Self.icon(for: bundleID) {
+                    Image(nsImage: icon)
                         .resizable()
                 } else {
                     Image(systemName: "app.dashed").font(.title2).foregroundStyle(.secondary)

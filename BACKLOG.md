@@ -125,7 +125,7 @@ Done when "when Zoom is running, use the headset" works.
 - [x] **S-64 Accessibility:** VoiceOver labels and full keyboard navigation. Menu cards read as one sentence ("Output: AirPods Pro", then the status, warning and battery); icon-only buttons are named; the current device in a list is "selected". Settings rows with small buttons are one element with named actions (move, remove, never use, allow, turn a rule on or off). Switches and pickers carry their row's title, decorative icons are hidden, Reduce Motion turns off the panel animation, and the shortcut's panel is announced. Checked through the accessibility tree and by hand with VoiceOver.
 - [~] **S-66 SwiftUI review fixes** (2026-12-09). A review against Apple's SwiftUI guidance (the swiftui-specialist and swiftui-whats-new-27 skills from Xcode) found no outdated SwiftUI APIs and correct list identity throughout; these are its findings, one commit each:
   - [x] a. The menu panel stops redrawing on every app launch and quit. `AppState.ruleState` stores only what the rules look at (`RuleContext.relevant(to:)`, 3 tests), so the panel depends on it instead of on every running app.
-  - [ ] b. Rule rows look up each app's icon once, not on every redraw.
+  - [x] b. Rule rows look up each app's icon once, not on every redraw: `ConditionIcon` caches found icons by bundle ID. App-target code, so no unit test; checked that it builds.
   - [ ] c. `NSApp.activate()` instead of the deprecated `activate(ignoringOtherApps:)`.
   - [ ] d. `.menuStyle(.button)` with `.buttonStyle(.borderless)` instead of the soft-deprecated `.borderlessButton`.
   - [ ] e. The welcome window respects Reduce Motion.
