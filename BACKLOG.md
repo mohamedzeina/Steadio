@@ -128,7 +128,7 @@ Done when "when Zoom is running, use the headset" works.
   - [x] b. Rule rows look up each app's icon once, not on every redraw: `ConditionIcon` caches found icons by bundle ID. App-target code, so no unit test; checked that it builds.
   - [x] c. `NSApp.activate()` instead of the deprecated `activate(ignoringOtherApps:)` (`SettingsView`), as the rest of the app already does.
   - [x] d. `.menuStyle(.button)` with `.buttonStyle(.borderless)` instead of the soft-deprecated `.borderlessButton` (the Available rows' "More" menu in Settings → Devices).
-  - [ ] e. The welcome window respects Reduce Motion.
+  - [x] e. The welcome window respects Reduce Motion: steps change without animating, as the menu panel already does.
   - [ ] f. Esc skips the welcome window.
   - [ ] g. The menu's role row, the Available and Ignored rows and the welcome steps become their own views.
   - [ ] h. Key-path bindings instead of hand-written get/set bindings where they fit.

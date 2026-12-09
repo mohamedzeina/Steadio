@@ -54,6 +54,7 @@ private struct WelcomeView: View {
 
     private enum Step: Int, CaseIterable { case welcome, mic, output, done }
     @State private var step = Step.welcome
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// Nil: let macOS decide. Set from the suggestions when the step opens.
     @State private var mic: String?
     @State private var output: String?
@@ -304,7 +305,7 @@ private struct WelcomeView: View {
 
     private func go(_ delta: Int) {
         if let next = Step(rawValue: step.rawValue + delta) {
-            withAnimation(.snappy(duration: 0.2)) { step = next }
+            withAnimation(reduceMotion ? nil : .snappy(duration: 0.2)) { step = next }
         }
     }
 
