@@ -1,3 +1,4 @@
+import AppIntents
 import AppKit
 import SteadioCore
 import SwiftUI
@@ -6,7 +7,14 @@ import SwiftUI
 @main
 struct SteadioApp: App {
     @NSApplicationDelegateAdaptor private var delegate: AppDelegate
-    @State private var state = AppState()
+    @State private var state: AppState
+
+    init() {
+        let state = AppState()
+        _state = State(initialValue: state)
+        // Shortcuts and Spotlight actions (S-65) reach the same state.
+        AppDependencyManager.shared.add(dependency: state)
+    }
 
     var body: some Scene {
         MenuBarExtra {

@@ -119,13 +119,13 @@ final class AppState {
         switcher.context = { [weak self] in self?.ruleContext.context ?? RuleContext() }
     }
 
-    /// Stop switching for a while, e.g. to let macOS do its thing.
     /// The menu's "Pause for 1 hour" switch.
     var pausedForAnHour: Bool {
         get { isPaused }
         set { newValue ? pause(for: .seconds(3600)) : resume() }
     }
 
+    /// Stop switching for a while, e.g. to let macOS do its thing.
     func pause(for duration: Duration) {
         let seconds = Double(duration.components.seconds)
         pausedUntil = .now.addingTimeInterval(seconds)
@@ -180,21 +180,28 @@ final class AppState {
     /// Switch `role` to `device` because you chose it in Steadio (the menu
     /// or the shortcut): it's your pick, even if it lands while macOS is
     /// still moving things after a device change.
-    func pick(_ device: AudioDevice, for role: DefaultRole) {
-        guard menu.select(device, for: role) else { return }
+    /// Returns whether the switch worked.
+    @discardableResult
+    func pick(_ device: AudioDevice, for role: DefaultRole) -> Bool {
+        guard menu.select(device, for: role) else { return false }
         switcher.notePick(role, uid: device.uid)
+        return true
     }
 
     /// Switch to the next output, as if picked in the Sound menu: the
     /// switcher takes it as your pick.
-    func cycleOutput() {
+    /// Returns the output it moved to; nil, with a beep from the keyboard
+    /// shortcut, when there's nowhere to go.
+    @discardableResult
+    func cycleOutput(beepIfStuck: Bool = true) -> AudioDevice? {
         guard let next = OutputCycle.next(after: menu.defaults.output, devices: menu.devices,
-                                          priorities: settings.priorities, ignored: settings.ignored) else {
-            NSSound.beep()
-            return
+                                          priorities: settings.priorities, ignored: settings.ignored),
+              pick(next, for: .output) else {
+            if beepIfStuck { NSSound.beep() }
+            return nil
         }
-        pick(next, for: .output)
         hud.show(next)
+        return next
     }
 
     /// One notification for an apply, saying what and why (S-60).

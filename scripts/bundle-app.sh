@@ -14,8 +14,12 @@ cd "$(dirname "$0")/.."
 config="${1:-release}"
 arch=""
 if [ "${UNIVERSAL:-}" = 1 ]; then arch="--arch arm64 --arch x86_64"; fi
+# The const values let appintentsmetadataprocessor find the Shortcuts
+# actions (S-65); Xcode passes the same flags, with this protocol list.
+protocols="$(pwd)/scripts/app-intents-protocols.json"
 # $arch is unquoted on purpose: it's zero or four words.
-swift build -c "$config" $arch --product SteadioApp
+swift build -c "$config" $arch --product SteadioApp \
+    -Xswiftc -emit-const-values -Xswiftc -const-gather-protocols-list -Xswiftc "$protocols"
 bin="$(swift build -c "$config" $arch --show-bin-path)"
 
 version="$(sed -n 's/.*static let version = "\(.*\)".*/\1/p' Sources/SteadioCore/Steadio.swift)"
@@ -54,6 +58,29 @@ if [ ! -f "$app/Contents/Resources/Assets.car" ]; then
     echo "note: couldn't compile Design/Steadio.icon (see build/actool.log); using the flat icon"
 fi
 sed "s/__VERSION__/$version/g" scripts/Info.plist > "$app/Contents/Info.plist"
+# Shortcuts and Spotlight actions (S-65). Xcode extracts their metadata
+# into Metadata.appintents; SwiftPM doesn't, so do it here from the
+# compiler's const values. The metadata is the same for both
+# architectures, so one set of values is enough.
+intents_tmp="$(mktemp -d)"
+find "$(dirname "$(dirname "$bin")")/Intermediates.noindex" -name '*.swiftconstvalues' \
+    -path "*/$(basename "$bin")/SteadioApp-p.build/Objects-normal/arm64/*" > "$intents_tmp/const.txt"
+ls "$root"/Sources/SteadioApp/*.swift > "$intents_tmp/sources.txt"
+if [ -s "$intents_tmp/const.txt" ] && xcrun appintentsmetadataprocessor \
+        --output "$root/$app/Contents/Resources" \
+        --toolchain-dir "$(dirname "$(dirname "$(dirname "$(xcrun --find swiftc)")")")" \
+        --module-name SteadioApp \
+        --sdk-root "$(xcrun --sdk macosx --show-sdk-path)" \
+        --xcode-version "$(xcodebuild -version | sed -n 's/^Build version //p')" \
+        --platform-family macOS --deployment-target 14.0 --target-triple arm64-apple-macos14.0 \
+        --source-file-list "$intents_tmp/sources.txt" \
+        --swift-const-vals-list "$intents_tmp/const.txt" >build/appintents.log 2>&1 \
+    && [ -d "$app/Contents/Resources/Metadata.appintents" ]; then
+    :
+else
+    echo "note: no App Intents metadata (see build/appintents.log); Shortcuts won't list Steadio's actions"
+fi
+rm -rf "$intents_tmp"
 # Ad hoc, inside out: Sparkle's helpers and framework, then the app.
 codesign --force --deep --sign - "$app/Contents/Frameworks/Sparkle.framework"
 codesign --force --sign - "$app"
