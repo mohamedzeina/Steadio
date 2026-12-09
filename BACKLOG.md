@@ -132,7 +132,7 @@ Done when "when Zoom is running, use the headset" works.
   - [x] f. Esc skips the welcome window (on its first step, where Skip is), like Cancel in the rule editor.
   - [x] g. The menu's role row, the Available and Ignored rows and the welcome steps become their own views.
   - [x] h. Key-path bindings instead of hand-written get/set bindings where they fit.
-  - [ ] i. Rows are given their data instead of looking it up in the whole model.
+  - [x] i. Rows are given their data instead of looking it up in the whole model.
   - [ ] j. Deleting a rule can be undone.
   - Not done: localization (English only for now); `Tab` (needs macOS 15); `reorderable()` (needs macOS 27 and the CI Xcode lacks it).
 - [ ] **S-65 Spotlight and Shortcuts actions** with App Intents ("Switch output to headphones").

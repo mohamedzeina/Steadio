@@ -30,7 +30,8 @@ struct RulesTab: View {
                     .padding(.vertical, 4)
                 }
                 ForEach(Array(rules.enumerated()), id: \.element.id) { index, rule in
-                    RuleRow(rule: rule, index: index, count: rules.count, state: state) { editing = rule }
+                    RuleRow(rule: rule, devicesSummary: devicesSummary(rule, names: state), index: index, count: rules.count,
+                            state: state) { editing = rule }
                 }
                 .onMove { source, destination in
                     state.settings.rules.move(fromOffsets: source, toOffset: destination)
@@ -69,8 +70,21 @@ struct RulesTab: View {
     }
 }
 
+/// What a rule switches to, by name ("Output: AirPods · Input: MacBook
+/// Pro Microphone"). Worked out by the list, so a row redraws only when
+/// its own text changes, not whenever any device does (S-66).
+@MainActor
+private func devicesSummary(_ rule: Rule, names state: AppState) -> String {
+    let parts = [DefaultRole.output, .input].compactMap { role -> String? in
+        guard let uid = rule[role] else { return nil }
+        return "\(role == .input ? "Input" : "Output"): \(state.name(of: uid))"
+    }
+    return parts.isEmpty ? "Changes nothing yet" : parts.joined(separator: " · ")
+}
+
 private struct RuleRow: View {
     let rule: Rule
+    let devicesSummary: String
     let index: Int
     let count: Int
     @Bindable var state: AppState
@@ -139,14 +153,6 @@ private struct RuleRow: View {
         guard let i = rules.firstIndex(where: { $0.id == rule.id }), rules.indices.contains(target) else { return }
         rules.insert(rules.remove(at: i), at: target)
         state.settings.rules = rules
-    }
-
-    private var devicesSummary: String {
-        let parts = [DefaultRole.output, .input].compactMap { role -> String? in
-            guard let uid = rule[role] else { return nil }
-            return "\(role == .input ? "Input" : "Output"): \(state.name(of: uid))"
-        }
-        return parts.isEmpty ? "Changes nothing yet" : parts.joined(separator: " · ")
     }
 
     private func arrow(_ symbol: String, to target: Int, disabled: Bool, help: String) -> some View {

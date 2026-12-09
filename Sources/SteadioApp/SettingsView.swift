@@ -252,7 +252,13 @@ private struct DevicesTab: View {
                     .padding(.vertical, 4)
                 }
                 ForEach(Array(ranked.enumerated()), id: \.element.id) { index, row in
-                    RankedRow(index: index, count: ranked.count, row: row, role: role, state: state)
+                    // Offline devices are pictured from their saved name.
+                    RankedRow(index: index, count: ranked.count, row: row, role: role,
+                              device: state.menu.devices.first { $0.uid == row.uid }
+                                ?? AudioDevice(uid: row.uid, name: row.name, transport: .unknown,
+                                               inputChannels: 1, outputChannels: 1),
+                              inUse: state.menu.defaults[role] == row.uid,
+                              state: state)
                 }
                 .onMove { source, destination in
                     state.settings.priorities.move(role, fromOffsets: source, toOffset: destination)
@@ -371,13 +377,14 @@ private struct RankedRow: View {
     let count: Int
     let row: RankedDevice
     let role: DefaultRole
+    let device: AudioDevice
+    let inUse: Bool
+    /// Only for the buttons' actions; the body reads nothing from it, so
+    /// the row redraws only when its own values change (S-66).
     let state: AppState
 
     var body: some View {
-        // Offline devices are pictured from their saved name.
-        let device = state.menu.devices.first { $0.uid == row.uid }
-            ?? AudioDevice(uid: row.uid, name: row.name, transport: .unknown, inputChannels: 1, outputChannels: 1)
-        let status: DeviceText.Status = state.menu.defaults[role] == row.uid ? .inUse : row.isConnected ? .connected : .offline
+        let status: DeviceText.Status = inUse ? .inUse : row.isConnected ? .connected : .offline
 
         HStack(spacing: 12) {
             Text("\(index + 1)")
