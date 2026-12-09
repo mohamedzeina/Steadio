@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The disk image window's background (S-77): an arrow from Steadio to
+     Applications. Transparent, so Finder's own light or dark window shows
+     through and its icon labels stay readable; the grey reads on both.
+     560 x 340 pt; scripts/make-dmg.sh places the icons at x 150 and 410,
+     y 150. Rendered by render-icons.sh into dmg-background.tiff. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="560" height="340" viewBox="0 0 560 340">
+  <g fill="none" stroke="#8E8E93" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M240 150 H318"/>
+    <path d="M302 134 L320 150 L302 166"/>
+  </g>
+  <text x="280" y="296" text-anchor="middle" fill="#8E8E93"
+        font-family="SF Pro Text, Helvetica Neue, Helvetica, sans-serif" font-size="14">Drag Steadio to Applications</text>
+</svg>

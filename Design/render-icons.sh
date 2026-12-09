@@ -4,6 +4,7 @@
 #   AppIcon.iconset/  every size of the flat icon (16 to 1024 px)
 #   Steadio.icns      the same, packed; used on macOS 14 and 15
 #   logo-256.png      for the README
+#   dmg-background.tiff  the disk image window's arrow and caption
 #   MenuBarGlyph*.png the bare mark for the menu bar, 16 pt tall, 1x and 2x
 #   preview.png       the layered icon in all six macOS appearances, as
 #                     macOS 27 draws them (needs Xcode's Icon Composer)
@@ -24,6 +25,12 @@ done
 iconutil -c icns AppIcon.iconset -o Steadio.icns
 
 rsvg-convert -w 256 -h 256 icon.svg -o logo-256.png
+# The disk image window's background (S-77), 1x and 2x in one TIFF.
+tmp_bg="$(mktemp -d)"
+rsvg-convert -w 560 -h 340 dmg-background.svg -o "$tmp_bg/bg.png"
+rsvg-convert -w 1120 -h 680 dmg-background.svg -o "$tmp_bg/bg@2x.png"
+tiffutil -cathidpicheck "$tmp_bg/bg.png" "$tmp_bg/bg@2x.png" -out dmg-background.tiff >/dev/null
+rm -rf "$tmp_bg"
 # Menu bar glyph: 16 pt tall, as a template image (1x and 2x).
 rm -f glyph-18.png glyph-18@2x.png
 rsvg-convert -h 16 glyph.svg -o MenuBarGlyph.png
