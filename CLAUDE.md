@@ -2,10 +2,10 @@
 
 Steadio is a macOS menu bar app that keeps audio devices where the user wants them: device priority, mic pinning when AirPods connect, and context rules. See `README.md` for the product and `BACKLOG.md` for the plan. **`BACKLOG.md` is the source of truth for what's done and what's next.**
 
-## Where we left off (2026-12-09)
+## Where we left off (2026-12-09, end of session: Steadio paused, waiting for feedback)
 
 - **Milestones:** M0 to M6 are done, S-66 included. M7 release: everything is done except S-75 launch. S-25 (AirPlay) was dropped: not needed.
-- **Released:** v0.1.0 (S-71, tag at `8df1175`) and v0.2.0, the first with Sparkle updates (S-72). The 0.2.0 DMG on GitHub matches the local build (sha256 `ae30956e…`), and `appcast.xml` and the cask point at it. v0.1.0 users have to update by hand once. Mohamed exported the Sparkle private key to back it up.
+- **Released:** v0.1.0 (S-71, tag at `8df1175`), v0.2.0, the first with Sparkle updates (S-72), then 0.2.1 and 0.2.2 below. The latest is 0.2.2. The 0.2.0 DMG on GitHub matches the local build (sha256 `ae30956e…`), and `appcast.xml` and the cask point at it. v0.1.0 users have to update by hand once. Mohamed exported the Sparkle private key to back it up.
 - **Live:** the website (S-76) at https://mohamedzeina.github.io/Steadio/, and the Homebrew tap (S-74).
 - **v0.2.2 (2026-12-09):** Check Now in Settings → General (S-67) and the laid-out disk image window (S-77). The DMG on GitHub matches the local build (sha256 `9e32767c…`); the appcast, cask and site point at it.
 - **v0.2.1 (2026-12-09):** the switch log (category `switches`, see Facts learned) and S-66, the SwiftUI review fixes (checked by hand before release). The DMG on GitHub matches the local build (sha256 `1763fa79…`); `appcast.xml`, the cask and the site point at it. Mohamed checked the Sparkle update by hand: a 0.2.0 copy in /Applications offered 0.2.1 and installed it cleanly. That copy in /Applications is now his real install. Also on `main`: `scripts/downloads.sh` (download counts per release) and the site's live download badge.
@@ -13,6 +13,7 @@ Steadio is a macOS menu bar app that keeps audio devices where the user wants th
 - **Sibling project:** Stowaway (`../Stowaway`, https://github.com/mohamedzeina/Stowaway), a background-items inspector, started 2026-12-08 from Project-Researcher's checked idea list. It follows Steadio's layout and process.
 - **Open for the next session:**
   - S-75 launch: the CoreAudio article is on dev.to (https://dev.to/mohamedzeina/taming-coreaudio-from-swift-3m0c, labelled AI-written). Show HN waits until Mohamed's new HN account has history (HN restricts Show HNs from new accounts); Mohamed doesn't want to post on Reddit. Drafts in `docs/launch/` (Show HN, `devto.md` and its cover). They're local only, kept out of git by `.git/info/exclude`. Mohamed posts them himself; tick S-75 after.
+  - Watch for feedback: dev.to comments, GitHub issues, `scripts/downloads.sh`. Real bugs come first.
   - Domain: maybe later (`steadioapp.com` looked free). Adding one means a DNS record plus `site/CNAME`; GitHub redirects github.io links to it.
 - **Release process:** Mohamed uploads releases by hand on GitHub (no `gh` here). Bump the version in `Sources/SteadioCore/Steadio.swift` (the scripts read it from there), run `scripts/release.sh` (DMG, Sparkle signature, `appcast.xml` item, cask version and checksum, the site's download link), upload the DMG to a GitHub release, and only then push `appcast.xml`, the cask and `site/index.html`.
 - **Done and checked by hand:** S-13 (AirPods log), S-33 (ranking), S-43 (lid closed), M5 rules (an app rule with AirPods), S-63 activity log (seen with real switches), S-22 Open at Login, S-64 VoiceOver, S-60 notifications, S-61 shortcut, S-62 first-run setup.
