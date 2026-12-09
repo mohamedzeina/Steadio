@@ -117,8 +117,13 @@ private struct GeneralTab: View {
                 }
                 if state.updater.isAvailable {
                     SettingRow("Check for updates", icon: "arrow.down.circle",
-                               detail: "Once a day Steadio asks GitHub if there's a new version. Nothing about you or your devices is sent.") {
-                        Toggle("", isOn: Bindable(state.updater).automaticallyChecks)
+                               detail: "Once a day Steadio asks GitHub if there's a new version, or now with Check Now. Nothing about you or your devices is sent.") {
+                        HStack(spacing: 10) {
+                            Button("Check Now") { state.updater.checkNow() }
+                                .accessibilityLabel("Check for updates now")
+                            Toggle("", isOn: Bindable(state.updater).automaticallyChecks)
+                                .accessibilityLabel("Check for updates daily")
+                        }
                     }
                 }
                 SettingRow("Menu bar icon", icon: "menubar.rectangle",

@@ -135,6 +135,7 @@ Done when "when Zoom is running, use the headset" works.
   - [x] i. Rows are given their data instead of looking it up in the whole model.
   - [x] j. Deleting a rule asks first ("Delete this rule?"), from the minus button, the context menu and VoiceOver's actions. A confirmation rather than undo: a menu bar app's Settings window has no Edit menu for ⌘Z.
   - Not done: localization (English only for now); `Tab` (needs macOS 15); `reorderable()` (needs macOS 27 and the CI Xcode lacks it).
+- [x] **S-67 Check Now** next to the daily update switch in Settings → General, so checking right away doesn't mean finding the About tab.
 - [ ] **S-65 Spotlight and Shortcuts actions** with App Intents ("Switch output to headphones").
 
 ## M7 Release
@@ -145,4 +146,5 @@ Done when "when Zoom is running, use the headset" works.
 - [x] **S-73 README:** demo GIF, install steps, how it compares with Audio Lock, Glued and AirMate.
 - [x] **S-74 Homebrew cask.** Homebrew's main cask list refuses apps that fail Gatekeeper since 2026-09-01, so the cask lives in this repo's own tap (`Casks/steadio.rb`); Homebrew 7 also needs `brew trust` for third-party taps.
 - [x] **S-76 Website:** a landing page in `site/`, published to GitHub Pages (https://mohamedzeina.github.io/Steadio/) by `.github/workflows/site.yml`. `scripts/release.sh` updates its download link.
+- [ ] **S-77 Disk image layout:** a small window with Steadio on the left, an arrow, and Applications on the right, like most Mac apps' disk images.
 - [ ] **S-75 Launch:** r/macapps post and Show HN, plus a short write-up on taming CoreAudio from Swift.
