@@ -6,8 +6,8 @@
 #
 # scripts/release.sh updates the version and checksum for each release.
 cask "steadio" do
-  version "0.2.1"
-  sha256 "1763fa79b7700629b6cf674754bd3de497d2b8d423498cb10da2aa396e9e3d1c"
+  version "0.2.2"
+  sha256 "9e32767c93d143dd2df2cfe2558f2565dfd014bd91ca931fe8462f739bd9f66c"
 
   url "https://github.com/mohamedzeina/Steadio/releases/download/v#{version}/Steadio-#{version}.dmg"
   name "Steadio"
