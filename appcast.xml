@@ -9,6 +9,15 @@
         <language>en</language>
         <!-- releases -->
         <item>
+            <title>Steadio 0.2.3</title>
+            <pubDate>Wed, 09 Dec 2026 15:33:07 +0000</pubDate>
+            <sparkle:version>0.2.3</sparkle:version>
+            <sparkle:shortVersionString>0.2.3</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+            <sparkle:fullReleaseNotesLink>https://github.com/mohamedzeina/Steadio/releases/tag/v0.2.3</sparkle:fullReleaseNotesLink>
+            <enclosure url="https://github.com/mohamedzeina/Steadio/releases/download/v0.2.3/Steadio-0.2.3.dmg" type="application/octet-stream" sparkle:edSignature="Y43UjOmbrRKzdUpH4kW6bQ3u3z0W+8Q4TRZtSAEu2Kw1O6UrdyAx6f4jJLHDjdW0GvhA9xTZBiVwAEzR4aMdBw==" length="4627394" />
+        </item>
+        <item>
             <title>Steadio 0.2.2</title>
             <pubDate>Wed, 09 Dec 2026 14:58:24 +0000</pubDate>
             <sparkle:version>0.2.2</sparkle:version>
