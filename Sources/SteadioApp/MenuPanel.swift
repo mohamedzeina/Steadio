@@ -35,8 +35,10 @@ struct MenuPanel: View {
             }
 
             VStack(spacing: 2) {
-                roleRow(.output)
-                roleRow(.input)
+                ForEach([DefaultRole.output, .input], id: \.self) { role in
+                    RoleRow(state: state, role: role, isExpanded: expanded == role,
+                            toggle: { toggle(role) }, show: { show(.devices, role: $0) })
+                }
             }
 
             if isSetUp && state.settings.autoSwitch {
@@ -67,31 +69,71 @@ struct MenuPanel: View {
             let (label, color): (String, Color) = !state.settings.autoSwitch ? ("Off", .secondary)
                 : state.isPaused ? ("Paused", .orange)
                 : isSetUp ? ("Active", .green) : ("Not set up", .secondary)
-            HStack(spacing: 5) {
-                Circle().fill(color).frame(width: 7, height: 7)
-                Text(label)
-            }
-            .font(.caption.weight(.medium))
-            .foregroundStyle(.secondary)
-            .padding(.horizontal, 8)
-            .padding(.vertical, 3)
-            .background(.quaternary.opacity(0.6), in: Capsule())
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel("Status: \(label)")
-            .accessibilityAddTraits(.isStaticText)
+            StatusBadge(label: label, color: color)
         }
         .padding(.horizontal, 6)
     }
 
-    /// The device in use for `role`, why, and a list to switch by hand.
-    @ViewBuilder
-    private func roleRow(_ role: DefaultRole) -> some View {
+    private func toggle(_ role: DefaultRole) {
+        withAnimation(reduceMotion ? nil : .snappy(duration: 0.2)) { expanded = expanded == role ? nil : role }
+    }
+
+    /// Open Settings at `tab` (and `role` on the Devices tab), in front.
+    private func show(_ tab: SettingsTab, role: DefaultRole? = nil) {
+        state.settingsTab = tab
+        if let role { state.devicesRole = role }
+        // Close the panel first; it would otherwise sit over Settings.
+        NSApp.keyWindow?.orderOut(nil)
+        openSettings()
+        DispatchQueue.main.async {
+            NSApp.activate()
+            let window = NSApp.windows.first { $0.identifier?.rawValue == "com_apple_SwiftUI_Settings_window" }
+            window?.makeKeyAndOrderFront(nil)
+            window?.orderFrontRegardless()
+        }
+    }
+}
+
+/// One role's card: the device in use and why, a button to undo a manual
+/// pick or a back-off, and the devices to switch to by hand. Its own view,
+/// so it redraws on its own instead of with the whole panel (S-66).
+private struct RoleRow: View {
+    let state: AppState
+    let role: DefaultRole
+    let isExpanded: Bool
+    let toggle: () -> Void
+    let show: (DefaultRole) -> Void
+
+    var body: some View {
         let status = state.status(role)
         let device = state.menu.currentDevice(for: role)
-        let isExpanded = expanded == role
+        VStack(spacing: 2) {
+            card(status, device: device)
+            if let action = rowAction(for: status.reason) {
+                // A tinted pill under the text, like Control Center's.
+                HStack {
+                    Button(action: action.run) {
+                        Label(action.title, systemImage: action.symbol)
+                    }
+                    .buttonStyle(PillButtonStyle())
+                    Spacer()
+                }
+                .padding(.leading, 42) // under the text, past the 26 pt tile
+                .padding(.top, -2)
+                .padding(.bottom, 6)
+            }
+            if isExpanded {
+                DeviceList(state: state, role: role)
+                    .padding(.leading, 24)
+                    .transition(.opacity.combined(with: .move(edge: .top)))
+            }
+        }
+    }
 
+    /// The device in use, why, and the chevron that shows the device list.
+    private func card(_ status: RoleStatus, device: AudioDevice?) -> some View {
         HStack(spacing: 10) {
-            Button { show(.devices, role: role) } label: {
+            Button { show(role) } label: {
                 HStack(spacing: 10) {
                     if let device {
                         DeviceTile(device: device, role: role, size: 26, circle: true, color: .accentColor)
@@ -139,9 +181,7 @@ struct MenuPanel: View {
                   ? "None of your ranked devices is connected, so macOS chooses until one is."
                   : "Choose \(role == .input ? "input" : "output") priorities in Settings")
 
-            Button {
-                withAnimation(reduceMotion ? nil : .snappy(duration: 0.2)) { expanded = isExpanded ? nil : role }
-            } label: {
+            Button(action: toggle) {
                 Image(systemName: "chevron.right")
                     .font(.caption.weight(.semibold))
                     .rotationEffect(.degrees(isExpanded ? 90 : 0))
@@ -153,47 +193,6 @@ struct MenuPanel: View {
             .help(isExpanded ? "Hide devices" : "Switch \(role == .input ? "input" : "output") by hand")
             .accessibilityLabel(isExpanded ? "Hide \(role.label.lowercased()) devices"
                                            : "Show \(role.label.lowercased()) devices")
-        }
-
-        if let action = rowAction(for: status.reason, role: role) {
-            // A tinted pill under the text, like Control Center's.
-            HStack {
-                Button(action: action.run) {
-                    Label(action.title, systemImage: action.symbol)
-                }
-                .buttonStyle(PillButtonStyle())
-                Spacer()
-            }
-            .padding(.leading, 42) // under the text, past the 26 pt tile
-            .padding(.top, -2)
-            .padding(.bottom, 6)
-        }
-
-        if isExpanded {
-            VStack(spacing: 0) {
-                ForEach(state.menu.hardware(for: role) + state.menu.virtual(for: role)) { device in
-                    Button { state.pick(device, for: role) } label: {
-                        HStack(spacing: 10) {
-                            DeviceTile(device: device, role: role, size: 20, circle: true,
-                                       color: state.menu.isCurrent(device, for: role) ? .accentColor : .gray)
-                            Text(device.name).lineLimit(1)
-                            Spacer(minLength: 0)
-                            if state.menu.isCurrent(device, for: role) {
-                                Image(systemName: "checkmark")
-                                    .font(.caption.weight(.semibold))
-                                    .foregroundStyle(.tint)
-                            }
-                        }
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(PanelRowStyle(compact: true))
-                    .accessibilityLabel(device.name)
-                    .accessibilityAddTraits(state.menu.isCurrent(device, for: role) ? .isSelected : [])
-                    .accessibilityHint("Switches \(role.label.lowercased()) to this device")
-                }
-            }
-            .padding(.leading, 24)
-            .transition(.opacity.combined(with: .move(edge: .top)))
         }
     }
 
@@ -233,7 +232,7 @@ struct MenuPanel: View {
     }
 
     /// A button under the card when there's something to undo.
-    private func rowAction(for reason: RoleStatus.Reason, role: DefaultRole) -> (title: String, symbol: String, run: () -> Void)? {
+    private func rowAction(for reason: RoleStatus.Reason) -> (title: String, symbol: String, run: () -> Void)? {
         switch reason {
         case .manualPick: ("Use My Ranking", "arrow.uturn.backward", { state.useRanking(for: role) })
         case .backedOff: ("Try Again", "arrow.clockwise", { state.retry(role) })
@@ -248,20 +247,58 @@ struct MenuPanel: View {
         default: false
         }
     }
+}
 
-    /// Open Settings at `tab` (and `role` on the Devices tab), in front.
-    private func show(_ tab: SettingsTab, role: DefaultRole? = nil) {
-        state.settingsTab = tab
-        if let role { state.devicesRole = role }
-        // Close the panel first; it would otherwise sit over Settings.
-        NSApp.keyWindow?.orderOut(nil)
-        openSettings()
-        DispatchQueue.main.async {
-            NSApp.activate()
-            let window = NSApp.windows.first { $0.identifier?.rawValue == "com_apple_SwiftUI_Settings_window" }
-            window?.makeKeyAndOrderFront(nil)
-            window?.orderFrontRegardless()
+/// The devices for a role, to switch to by hand.
+private struct DeviceList: View {
+    let state: AppState
+    let role: DefaultRole
+
+    var body: some View {
+        VStack(spacing: 0) {
+            ForEach(state.menu.hardware(for: role) + state.menu.virtual(for: role)) { device in
+                let current = state.menu.isCurrent(device, for: role)
+                Button { state.pick(device, for: role) } label: {
+                    HStack(spacing: 10) {
+                        DeviceTile(device: device, role: role, size: 20, circle: true,
+                                   color: current ? .accentColor : .gray)
+                        Text(device.name).lineLimit(1)
+                        Spacer(minLength: 0)
+                        if current {
+                            Image(systemName: "checkmark")
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(.tint)
+                        }
+                    }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(PanelRowStyle(compact: true))
+                .accessibilityLabel(device.name)
+                .accessibilityAddTraits(current ? .isSelected : [])
+                .accessibilityHint("Switches \(role.label.lowercased()) to this device")
+            }
         }
+    }
+}
+
+/// "● Active" in the panel's header.
+private struct StatusBadge: View {
+    let label: String
+    let color: Color
+
+    var body: some View {
+        HStack(spacing: 5) {
+            Circle().fill(color).frame(width: 7, height: 7)
+            Text(label)
+        }
+        .font(.caption.weight(.medium))
+        .foregroundStyle(.secondary)
+        .padding(.horizontal, 8)
+        .padding(.vertical, 3)
+        .background(.quaternary.opacity(0.6), in: Capsule())
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Status: \(label)")
+        .accessibilityAddTraits(.isStaticText)
     }
 }
 

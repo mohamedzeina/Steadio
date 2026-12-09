@@ -67,10 +67,10 @@ private struct WelcomeView: View {
         VStack(spacing: 0) {
             Group {
                 switch step {
-                case .welcome: welcome
+                case .welcome: WelcomeStep()
                 case .mic: micStep
                 case .output: outputStep
-                case .done: done
+                case .done: DoneStep(state: state, choseNothing: mic == nil && output == nil)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
@@ -85,47 +85,25 @@ private struct WelcomeView: View {
 
     // MARK: Steps
 
-    private var welcome: some View {
-        VStack(spacing: 14) {
-            Image(nsImage: NSApp.applicationIconImage)
-                .resizable()
-                .frame(width: 112, height: 112)
-                .accessibilityHidden(true)
-            Text("Welcome to Steadio")
-                .font(.largeTitle.bold())
-            Text("Steadio keeps your sound and your mic where you want them, even when AirPods connect.")
-                .font(.title3)
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
-            VStack(alignment: .leading, spacing: 10) {
-                point("mic.fill", "Keeps your Mac's mic, so AirPods stay at full sound quality.")
-                point("arrow.up.arrow.down", "Plays sound on your favourite device that's connected.")
-                point("menubar.rectangle", "Lives in the menu bar, out of your way.")
-            }
-            .padding(.top, 12)
-        }
-    }
-
     private var micStep: some View {
-        stepLayout(
+        StepLayout(
             title: "Which mic should Steadio keep?",
             detail: "When AirPods connect, macOS moves your mic to them, and their sound drops to call quality. Steadio moves it back to the mic you pick here."
         ) {
-            choices(inputs, role: .input, selection: $mic,
-                    suggestion: Onboarding.suggestedMic(in: inputs)?.uid,
-                    none: "Let macOS decide")
+            ChoiceList(devices: inputs, role: .input, selection: $mic,
+                       suggestion: Onboarding.suggestedMic(in: inputs)?.uid,
+                       none: "Let macOS decide")
         }
     }
 
     private var outputStep: some View {
-        stepLayout(
+        StepLayout(
             title: "Where should sound play first?",
             detail: outputDetail
         ) {
-            choices(outputs, role: .output, selection: $output,
-                    suggestion: Onboarding.suggestedOutput(in: outputs)?.uid,
-                    none: "Let macOS decide")
+            ChoiceList(devices: outputs, role: .output, selection: $output,
+                       suggestion: Onboarding.suggestedOutput(in: outputs)?.uid,
+                       none: "Let macOS decide")
             if !outputs.contains(where: { $0.transport.isBluetooth }) {
                 Label("Connect your AirPods now to include them.", systemImage: "airpods")
                     .font(.callout)
@@ -148,120 +126,6 @@ private struct WelcomeView: View {
         return "Steadio switches to \(device.name) whenever it's connected, and to \(speakers.name) when it isn't."
     }
 
-    private var done: some View {
-        VStack(spacing: 14) {
-            Image(systemName: "checkmark.circle.fill")
-                .font(.system(size: 64))
-                .foregroundStyle(.green)
-                .accessibilityHidden(true)
-            Text("You're set")
-                .font(.largeTitle.bold())
-            Text(mic == nil && output == nil
-                 ? "Steadio leaves your devices to macOS for now. Click its knob in the menu bar whenever you want to rank some."
-                 : "Steadio lives in the menu bar. Click its knob to see what's in use and why, or to change your devices in Settings.")
-                .font(.title3)
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
-            Toggle(isOn: Binding(
-                get: { state.loginItem.isEnabled || state.loginItem.needsApproval },
-                set: { state.loginItem.set(enabled: $0) }
-            )) {
-                VStack(alignment: .leading, spacing: 1) {
-                    Text("Open at login")
-                    Text(state.loginItem.canRegister
-                         ? "So your devices stay put from the start."
-                         : "Move Steadio to Applications first, then turn this on in Settings.")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
-            }
-            .disabled(!state.loginItem.canRegister && !state.loginItem.isEnabled)
-            .toggleStyle(.switch)
-            .padding(12)
-            .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-            .padding(.top, 12)
-        }
-    }
-
-    // MARK: Pieces
-
-    private func point(_ symbol: String, _ text: String) -> some View {
-        HStack(alignment: .top, spacing: 12) {
-            Image(systemName: symbol)
-                .font(.body.weight(.medium))
-                .foregroundStyle(.tint)
-                .frame(width: 22)
-                .accessibilityHidden(true)
-            Text(text).fixedSize(horizontal: false, vertical: true)
-        }
-    }
-
-    private func stepLayout<Content: View>(title: String, detail: String, @ViewBuilder content: () -> Content) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text(title).font(.title.bold())
-            Text(detail)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-            ScrollView {
-                VStack(spacing: 6) { content() }
-                    .padding(.vertical, 8)
-            }
-        }
-    }
-
-    private func choices(_ devices: [AudioDevice], role: DefaultRole, selection: Binding<String?>,
-                         suggestion: String?, none: String) -> some View {
-        VStack(spacing: 6) {
-            ForEach(devices) { device in
-                choice(selected: selection.wrappedValue == device.uid,
-                       badge: device.uid == suggestion ? "Suggested" : nil,
-                       action: { selection.wrappedValue = device.uid }) {
-                    DeviceTile(device: device, role: role, size: 30)
-                    Text(device.name).lineLimit(1)
-                }
-            }
-            choice(selected: selection.wrappedValue == nil, badge: nil, action: { selection.wrappedValue = nil }) {
-                Image(systemName: "apple.logo")
-                    .font(.system(size: 15))
-                    .foregroundStyle(.secondary)
-                    .frame(width: 30, height: 30)
-                    .accessibilityHidden(true)
-                Text(none).foregroundStyle(.secondary)
-            }
-        }
-    }
-
-    private func choice<Label: View>(selected: Bool, badge: String?, action: @escaping () -> Void,
-                                     @ViewBuilder label: () -> Label) -> some View {
-        Button(action: action) {
-            HStack(spacing: 12) {
-                label()
-                if let badge {
-                    Text(badge)
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(.tint)
-                        .padding(.horizontal, 7)
-                        .padding(.vertical, 2)
-                        .background(.tint.opacity(0.15), in: Capsule())
-                }
-                Spacer(minLength: 0)
-                Image(systemName: selected ? "checkmark.circle.fill" : "circle")
-                    .font(.title3)
-                    .foregroundStyle(selected ? AnyShapeStyle(.tint) : AnyShapeStyle(.tertiary))
-                    .accessibilityHidden(true)
-            }
-            .padding(10)
-            .contentShape(Rectangle())
-            .background(
-                RoundedRectangle(cornerRadius: 10, style: .continuous)
-                    .fill(selected ? AnyShapeStyle(.tint.opacity(0.1)) : AnyShapeStyle(.quaternary.opacity(0.5)))
-            )
-        }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(selected ? .isSelected : [])
-    }
-
     private var footer: some View {
         HStack {
             if step == .welcome {
@@ -280,17 +144,8 @@ private struct WelcomeView: View {
             .prominentButtonStyle()
         }
         // The dots sit on top so they stay centred whatever the buttons say.
-        .overlay {
-            HStack(spacing: 6) {
-                ForEach(Step.allCases, id: \.self) { s in
-                    Circle()
-                        .fill(s == step ? AnyShapeStyle(.tint) : AnyShapeStyle(.quaternary))
-                        .frame(width: 7, height: 7)
-                }
-            }
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel("Step \(step.rawValue + 1) of \(Step.allCases.count)")
-        }
+        // The dots sit on top so they stay centred whatever the buttons say.
+        .overlay { StepDots(current: step.rawValue, count: Step.allCases.count) }
         .controlSize(.large)
         .padding(20)
     }
@@ -326,5 +181,202 @@ private struct WelcomeView: View {
     private func skip() {
         state.settings.setUpDone = true
         finish()
+    }
+}
+
+// MARK: Steps
+
+/// What Steadio does, in three lines.
+private struct WelcomeStep: View {
+    var body: some View {
+        VStack(spacing: 14) {
+            Image(nsImage: NSApp.applicationIconImage)
+                .resizable()
+                .frame(width: 112, height: 112)
+                .accessibilityHidden(true)
+            Text("Welcome to Steadio")
+                .font(.largeTitle.bold())
+            Text("Steadio keeps your sound and your mic where you want them, even when AirPods connect.")
+                .font(.title3)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+            VStack(alignment: .leading, spacing: 10) {
+                Point("mic.fill", "Keeps your Mac's mic, so AirPods stay at full sound quality.")
+                Point("arrow.up.arrow.down", "Plays sound on your favourite device that's connected.")
+                Point("menubar.rectangle", "Lives in the menu bar, out of your way.")
+            }
+            .padding(.top, 12)
+        }
+    }
+}
+
+private struct Point: View {
+    let symbol: String
+    let text: String
+
+    init(_ symbol: String, _ text: String) {
+        self.symbol = symbol
+        self.text = text
+    }
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 12) {
+            Image(systemName: symbol)
+                .font(.body.weight(.medium))
+                .foregroundStyle(.tint)
+                .frame(width: 22)
+                .accessibilityHidden(true)
+            Text(text).fixedSize(horizontal: false, vertical: true)
+        }
+    }
+}
+
+/// The end: what happens now, and Open at login.
+private struct DoneStep: View {
+    let state: AppState
+    let choseNothing: Bool
+
+    var body: some View {
+        VStack(spacing: 14) {
+            Image(systemName: "checkmark.circle.fill")
+                .font(.system(size: 64))
+                .foregroundStyle(.green)
+                .accessibilityHidden(true)
+            Text("You're set")
+                .font(.largeTitle.bold())
+            Text(choseNothing
+                 ? "Steadio leaves your devices to macOS for now. Click its knob in the menu bar whenever you want to rank some."
+                 : "Steadio lives in the menu bar. Click its knob to see what's in use and why, or to change your devices in Settings.")
+                .font(.title3)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+            Toggle(isOn: Binding(
+                get: { state.loginItem.isEnabled || state.loginItem.needsApproval },
+                set: { state.loginItem.set(enabled: $0) }
+            )) {
+                VStack(alignment: .leading, spacing: 1) {
+                    Text("Open at login")
+                    Text(state.loginItem.canRegister
+                         ? "So your devices stay put from the start."
+                         : "Move Steadio to Applications first, then turn this on in Settings.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+            }
+            .disabled(!state.loginItem.canRegister && !state.loginItem.isEnabled)
+            .toggleStyle(.switch)
+            .padding(12)
+            .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+            .padding(.top, 12)
+        }
+    }
+}
+
+// MARK: Pieces
+
+/// A step's title and explanation over a list to choose from.
+private struct StepLayout<Content: View>: View {
+    let title: String
+    let detail: String
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text(title).font(.title.bold())
+            Text(detail)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            ScrollView {
+                VStack(spacing: 6) { content }
+                    .padding(.vertical, 8)
+            }
+        }
+    }
+}
+
+/// The devices to choose from, and "Let macOS decide".
+private struct ChoiceList: View {
+    let devices: [AudioDevice]
+    let role: DefaultRole
+    @Binding var selection: String?
+    let suggestion: String?
+    let none: String
+
+    var body: some View {
+        VStack(spacing: 6) {
+            ForEach(devices) { device in
+                Choice(selected: selection == device.uid,
+                       badge: device.uid == suggestion ? "Suggested" : nil,
+                       action: { selection = device.uid }) {
+                    DeviceTile(device: device, role: role, size: 30)
+                    Text(device.name).lineLimit(1)
+                }
+            }
+            Choice(selected: selection == nil, badge: nil, action: { selection = nil }) {
+                Image(systemName: "apple.logo")
+                    .font(.system(size: 15))
+                    .foregroundStyle(.secondary)
+                    .frame(width: 30, height: 30)
+                    .accessibilityHidden(true)
+                Text(none).foregroundStyle(.secondary)
+            }
+        }
+    }
+}
+
+/// One row to pick, with a tick when it's chosen.
+private struct Choice<Label: View>: View {
+    let selected: Bool
+    let badge: String?
+    let action: () -> Void
+    @ViewBuilder let label: Label
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 12) {
+                label
+                if let badge {
+                    Text(badge)
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.tint)
+                        .padding(.horizontal, 7)
+                        .padding(.vertical, 2)
+                        .background(.tint.opacity(0.15), in: Capsule())
+                }
+                Spacer(minLength: 0)
+                Image(systemName: selected ? "checkmark.circle.fill" : "circle")
+                    .font(.title3)
+                    .foregroundStyle(selected ? AnyShapeStyle(.tint) : AnyShapeStyle(.tertiary))
+                    .accessibilityHidden(true)
+            }
+            .padding(10)
+            .contentShape(Rectangle())
+            .background(
+                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                    .fill(selected ? AnyShapeStyle(.tint.opacity(0.1)) : AnyShapeStyle(.quaternary.opacity(0.5)))
+            )
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+}
+
+/// Which step this is, as dots.
+private struct StepDots: View {
+    let current: Int
+    let count: Int
+
+    var body: some View {
+        HStack(spacing: 6) {
+            ForEach(0..<count, id: \.self) { index in
+                Circle()
+                    .fill(index == current ? AnyShapeStyle(.tint) : AnyShapeStyle(.quaternary))
+                    .frame(width: 7, height: 7)
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Step \(current + 1) of \(count)")
     }
 }

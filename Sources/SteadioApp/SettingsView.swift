@@ -269,37 +269,7 @@ private struct DevicesTab: View {
             if !available.isEmpty {
                 Section("Available") {
                     ForEach(available) { device in
-                        HStack(spacing: 12) {
-                            DeviceTile(device: device, role: role)
-                            DeviceText(name: device.name, status: state.menu.isCurrent(device, for: role) ? .inUse : .connected)
-                            Spacer()
-                            Button("Add") {
-                                state.settings.rank(device, for: role)
-                                state.applyPriorities()
-                            }
-                            .modernButtonStyle()
-                            Menu {
-                                neverUse(device)
-                            } label: {
-                                Image(systemName: "ellipsis.circle")
-                            }
-                            .menuStyle(.button)
-                            .buttonStyle(.borderless)
-                            .menuIndicator(.hidden)
-                            .fixedSize()
-                            .help("More for \(device.name)")
-                        }
-                        .contextMenu { neverUse(device) }
-                        .accessibilityElement(children: .ignore)
-                        .accessibilityLabel(device.name)
-                        .accessibilityValue(state.menu.isCurrent(device, for: role) ? "In use, not ranked" : "Connected, not ranked")
-                        .accessibilityActions {
-                            Button("Add to ranking") {
-                                state.settings.rank(device, for: role)
-                                state.applyPriorities()
-                            }
-                            neverUse(device)
-                        }
+                        AvailableRow(device: device, role: role, state: state)
                     }
                 }
             }
@@ -307,26 +277,7 @@ private struct DevicesTab: View {
             if !ignored.isEmpty {
                 Section {
                     ForEach(ignored) { row in
-                        HStack(spacing: 12) {
-                            Image(systemName: "nosign")
-                                .font(.title3)
-                                .foregroundStyle(.secondary)
-                                .frame(width: 30)
-                            DeviceText(name: row.name, status: state.menu.defaults[role] == row.uid ? .inUse
-                                       : row.isConnected ? .connected : .offline)
-                            Spacer()
-                            Button("Allow") {
-                                state.settings.allow(row.uid, for: role)
-                            }
-                            .modernButtonStyle()
-                            .help("Let Steadio use \(row.name) again")
-                        }
-                        .accessibilityElement(children: .ignore)
-                        .accessibilityLabel(row.name)
-                        .accessibilityValue("Never used automatically")
-                        .accessibilityActions {
-                            Button("Allow") { state.settings.allow(row.uid, for: role) }
-                        }
+                        IgnoredRow(row: row, role: role, state: state)
                     }
                 } header: {
                     Text("Never Used")
@@ -341,12 +292,84 @@ private struct DevicesTab: View {
         .animation(.default, value: state.settings.ignored)
     }
 
-    private func neverUse(_ device: AudioDevice) -> some View {
+}
+
+/// A connected device that isn't ranked yet.
+private struct AvailableRow: View {
+    let device: AudioDevice
+    let role: DefaultRole
+    let state: AppState
+
+    var body: some View {
+        let inUse = state.menu.isCurrent(device, for: role)
+        HStack(spacing: 12) {
+            DeviceTile(device: device, role: role)
+            DeviceText(name: device.name, status: inUse ? .inUse : .connected)
+            Spacer()
+            Button("Add", action: add)
+                .modernButtonStyle()
+            Menu {
+                neverUse
+            } label: {
+                Image(systemName: "ellipsis.circle")
+            }
+            .menuStyle(.button)
+            .buttonStyle(.borderless)
+            .menuIndicator(.hidden)
+            .fixedSize()
+            .help("More for \(device.name)")
+        }
+        .contextMenu { neverUse }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(device.name)
+        .accessibilityValue(inUse ? "In use, not ranked" : "Connected, not ranked")
+        .accessibilityActions {
+            Button("Add to ranking", action: add)
+            neverUse
+        }
+    }
+
+    private var neverUse: some View {
         Button("Never Use Automatically", systemImage: "nosign") {
             state.settings.ignore(device, for: role)
             state.applyPriorities()
         }
     }
+
+    private func add() {
+        state.settings.rank(device, for: role)
+        state.applyPriorities()
+    }
+}
+
+/// A device the user told Steadio never to pick.
+private struct IgnoredRow: View {
+    let row: RankedDevice
+    let role: DefaultRole
+    let state: AppState
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Image(systemName: "nosign")
+                .font(.title3)
+                .foregroundStyle(.secondary)
+                .frame(width: 30)
+            DeviceText(name: row.name, status: state.menu.defaults[role] == row.uid ? .inUse
+                       : row.isConnected ? .connected : .offline)
+            Spacer()
+            Button("Allow", action: allow)
+                .modernButtonStyle()
+                .help("Let Steadio use \(row.name) again")
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(row.name)
+        .accessibilityValue("Never used automatically")
+        .accessibilityActions {
+            Button("Allow", action: allow)
+        }
+    }
+
+    private func allow() { state.settings.allow(row.uid, for: role) }
 }
 
 private struct RankedRow: View {
