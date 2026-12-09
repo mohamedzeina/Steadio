@@ -283,7 +283,8 @@ private struct DevicesTab: View {
                             } label: {
                                 Image(systemName: "ellipsis.circle")
                             }
-                            .menuStyle(.borderlessButton)
+                            .menuStyle(.button)
+                            .buttonStyle(.borderless)
                             .menuIndicator(.hidden)
                             .fixedSize()
                             .help("More for \(device.name)")
