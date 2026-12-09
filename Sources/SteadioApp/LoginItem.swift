@@ -25,6 +25,13 @@ final class LoginItem {
     /// System Settings → General → Login Items.
     var needsApproval: Bool { status == .requiresApproval }
 
+    /// What the switch shows: on once registered, even while macOS waits
+    /// for the user to allow it. Setting it registers or unregisters.
+    var openAtLogin: Bool {
+        get { isEnabled || needsApproval }
+        set { set(enabled: newValue) }
+    }
+
     func set(enabled: Bool) {
         do {
             if enabled {

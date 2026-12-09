@@ -388,7 +388,7 @@ private struct SetUpCard: View {
 }
 
 private struct PauseRow: View {
-    let state: AppState
+    @Bindable var state: AppState
 
     var body: some View {
         HStack(spacing: 10) {
@@ -407,10 +407,7 @@ private struct PauseRow: View {
             .accessibilityHidden(true) // the switch below says it all
             Spacer(minLength: 0)
             // The switch sits at the trailing edge, in line with the chevrons.
-            Toggle("Pause for 1 hour", isOn: Binding(
-                get: { state.isPaused },
-                set: { $0 ? state.pause(for: .seconds(3600)) : state.resume() }
-            ))
+            Toggle("Pause for 1 hour", isOn: $state.pausedForAnHour)
             .labelsHidden()
             .toggleStyle(.switch)
             .controlSize(.small)

@@ -131,7 +131,7 @@ Done when "when Zoom is running, use the headset" works.
   - [x] e. The welcome window respects Reduce Motion: steps change without animating, as the menu panel already does.
   - [x] f. Esc skips the welcome window (on its first step, where Skip is), like Cancel in the rule editor.
   - [x] g. The menu's role row, the Available and Ignored rows and the welcome steps become their own views.
-  - [ ] h. Key-path bindings instead of hand-written get/set bindings where they fit.
+  - [x] h. Key-path bindings instead of hand-written get/set bindings where they fit.
   - [ ] i. Rows are given their data instead of looking it up in the whole model.
   - [ ] j. Deleting a rule can be undone.
   - Not done: localization (English only for now); `Tab` (needs macOS 15); `reorderable()` (needs macOS 27 and the CI Xcode lacks it).

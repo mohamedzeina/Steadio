@@ -140,3 +140,24 @@ import Testing
         #expect(try system.defaults().input == Fixtures.mic.uid)
     }
 }
+
+@Suite struct RuleEnabledTests {
+    private let zoom = Rule(condition: .appRunning(bundleID: "us.zoom.xos", name: "zoom.us"))
+    private let tv = Rule(condition: .displayConnected(id: "tv", name: "TV"))
+
+    @Test func turnsOneRuleOffAndOn() {
+        var settings = Settings(rules: [zoom, tv])
+        settings[ruleEnabled: tv.id] = false
+        #expect(settings.rules.map(\.isEnabled) == [true, false])
+        #expect(settings[ruleEnabled: tv.id] == false)
+        settings[ruleEnabled: tv.id].toggle()
+        #expect(settings.rules.map(\.isEnabled) == [true, true])
+    }
+
+    @Test func aMissingRuleReadsOffAndIgnoresWrites() {
+        var settings = Settings(rules: [zoom])
+        #expect(settings[ruleEnabled: tv.id] == false)
+        settings[ruleEnabled: tv.id] = true
+        #expect(settings.rules == [zoom])
+    }
+}

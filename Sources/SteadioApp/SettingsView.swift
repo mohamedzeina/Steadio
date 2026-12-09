@@ -64,10 +64,7 @@ private struct GeneralTab: View {
                            detail: loginItem.canRegister || loginItem.isEnabled
                                ? "Start Steadio when you log in, so your devices stay put from the start."
                                : "Move Steadio to Applications first, then turn this on.") {
-                    Toggle("", isOn: Binding(
-                        get: { loginItem.isEnabled || loginItem.needsApproval },
-                        set: { loginItem.set(enabled: $0) }
-                    ))
+                    Toggle("", isOn: Bindable(loginItem).openAtLogin)
                     .disabled(!loginItem.canRegister && !loginItem.isEnabled)
                 }
                 if loginItem.needsApproval {
@@ -121,10 +118,7 @@ private struct GeneralTab: View {
                 if state.updater.isAvailable {
                     SettingRow("Check for updates", icon: "arrow.down.circle",
                                detail: "Once a day Steadio asks GitHub if there's a new version. Nothing about you or your devices is sent.") {
-                        Toggle("", isOn: Binding(
-                            get: { state.updater.automaticallyChecks },
-                            set: { state.updater.automaticallyChecks = $0 }
-                        ))
+                        Toggle("", isOn: Bindable(state.updater).automaticallyChecks)
                     }
                 }
                 SettingRow("Menu bar icon", icon: "menubar.rectangle",

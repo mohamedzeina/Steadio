@@ -108,6 +108,16 @@ public struct Settings: Sendable, Equatable, Codable {
         priorities.append(device.uid, for: role)
     }
 
+    /// Whether the rule with `id` is on, as one value a toggle can bind
+    /// to. Setting it for a rule that's gone does nothing.
+    public subscript(ruleEnabled id: Rule.ID) -> Bool {
+        get { rules.first { $0.id == id }?.isEnabled ?? false }
+        set {
+            guard let i = rules.firstIndex(where: { $0.id == id }) else { return }
+            rules[i].isEnabled = newValue
+        }
+    }
+
     /// The ignored devices for `role` as rows for the UI.
     public func ignoredRows(_ role: DefaultRole, connected: [AudioDevice]) -> [RankedDevice] {
         let online = Dictionary(connected.map { ($0.uid, $0) }, uniquingKeysWith: { first, _ in first })

@@ -73,7 +73,7 @@ private struct RuleRow: View {
     let rule: Rule
     let index: Int
     let count: Int
-    let state: AppState
+    @Bindable var state: AppState
     let edit: () -> Void
 
     var body: some View {
@@ -110,7 +110,7 @@ private struct RuleRow: View {
             }
             .foregroundStyle(.secondary)
 
-            Toggle("Enabled", isOn: Binding(get: { rule.isEnabled }, set: { setEnabled($0) }))
+            Toggle("Enabled", isOn: $state.settings[ruleEnabled: rule.id])
             .labelsHidden()
             .toggleStyle(.switch)
             .controlSize(.small)
@@ -125,16 +125,10 @@ private struct RuleRow: View {
         .accessibilityValue("\(devicesSummary). \(rule.isEnabled ? "On" : "Off")")
         .accessibilityActions {
             Button("Edit", action: edit)
-            Button(rule.isEnabled ? "Turn off" : "Turn on") { setEnabled(!rule.isEnabled) }
+            Button(rule.isEnabled ? "Turn off" : "Turn on") { state.settings[ruleEnabled: rule.id].toggle() }
             if index > 0 { Button("Check earlier") { moveTo(index - 1) } }
             if index < count - 1 { Button("Check later") { moveTo(index + 1) } }
             Button("Delete") { state.settings.rules.removeAll { $0.id == rule.id } }
-        }
-    }
-
-    private func setEnabled(_ on: Bool) {
-        if let i = state.settings.rules.firstIndex(where: { $0.id == rule.id }) {
-            state.settings.rules[i].isEnabled = on
         }
     }
 
@@ -330,10 +324,7 @@ private struct RuleEditor: View {
         let connected = state.menu.hardware(for: role)
         let current = rule[role]
         let offline = current.flatMap { uid in connected.contains { $0.uid == uid } ? nil : uid }
-        return Picker(role == .input ? "Input" : "Output", selection: Binding(
-            get: { rule[role] },
-            set: { rule[role] = $0 }
-        )) {
+        return Picker(role == .input ? "Input" : "Output", selection: $rule[role]) {
             Text("Don't change").tag(String?.none)
             Divider()
             if let offline {

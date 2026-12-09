@@ -252,10 +252,7 @@ private struct DoneStep: View {
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
-            Toggle(isOn: Binding(
-                get: { state.loginItem.isEnabled || state.loginItem.needsApproval },
-                set: { state.loginItem.set(enabled: $0) }
-            )) {
+            Toggle(isOn: Bindable(state.loginItem).openAtLogin) {
                 VStack(alignment: .leading, spacing: 1) {
                     Text("Open at login")
                     Text(state.loginItem.canRegister

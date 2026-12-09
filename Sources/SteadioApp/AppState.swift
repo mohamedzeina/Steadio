@@ -120,6 +120,12 @@ final class AppState {
     }
 
     /// Stop switching for a while, e.g. to let macOS do its thing.
+    /// The menu's "Pause for 1 hour" switch.
+    var pausedForAnHour: Bool {
+        get { isPaused }
+        set { newValue ? pause(for: .seconds(3600)) : resume() }
+    }
+
     func pause(for duration: Duration) {
         let seconds = Double(duration.components.seconds)
         pausedUntil = .now.addingTimeInterval(seconds)
