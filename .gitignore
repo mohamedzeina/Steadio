@@ -1,9 +1,13 @@
 .DS_Store
 .build/
+build
+build.noindex/
 .swiftpm/
 DerivedData/
 *.xcuserstate
 xcuserdata/
 build/
+build
+build.noindex/
 *.app
 *.dmg

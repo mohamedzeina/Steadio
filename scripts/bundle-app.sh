@@ -11,6 +11,17 @@
 set -eu
 cd "$(dirname "$0")/.."
 
+# build/ is a link to build.noindex/: Spotlight skips folders named
+# .noindex, so the Apps view doesn't list this copy next to the one in
+# /Applications. Moves an old plain build/ folder over once.
+if [ ! -L build ]; then
+    mkdir -p build.noindex
+    if [ -d build ]; then
+        cp -R build/. build.noindex/ && rm -rf build
+    fi
+    ln -s build.noindex build
+fi
+
 config="${1:-release}"
 arch=""
 if [ "${UNIVERSAL:-}" = 1 ]; then arch="--arch arm64 --arch x86_64"; fi
