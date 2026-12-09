@@ -256,7 +256,7 @@ private struct DeviceList: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            ForEach(state.menu.hardware(for: role) + state.menu.virtual(for: role)) { device in
+            ForEach(state.menu.choices(for: role)) { device in
                 let current = state.menu.isCurrent(device, for: role)
                 Button { state.pick(device, for: role) } label: {
                     HStack(spacing: 10) {

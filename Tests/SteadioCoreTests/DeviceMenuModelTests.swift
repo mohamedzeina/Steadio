@@ -22,6 +22,24 @@ import Testing
         #expect(model.isCurrent(Fixtures.speakers, for: .output))
     }
 
+    @Test func choicesListHardwareThenVirtual() {
+        let (model, system) = makeModel()
+        system.connect(Fixtures.airPodsOut)
+        model.start()
+        defer { model.stop() }
+        #expect(model.choices(for: .output).map(\.uid) == [Fixtures.speakers.uid, Fixtures.airPodsOut.uid, "zoom"])
+        #expect(model.choices(for: .input).map(\.uid) == [Fixtures.mic.uid, "zoom"])
+    }
+
+    @Test func deviceByUIDOnlyFindsOnesThatFitTheRole() {
+        let (model, _) = makeModel()
+        model.start()
+        defer { model.stop() }
+        #expect(model.device(uid: Fixtures.mic.uid, for: .input) == Fixtures.mic)
+        #expect(model.device(uid: Fixtures.mic.uid, for: .output) == nil) // a mic can't play sound
+        #expect(model.device(uid: Fixtures.airPodsOut.uid, for: .output) == nil) // not connected
+    }
+
     @Test func selectSwitchesTheDefault() throws {
         let (model, system) = makeModel()
         system.connect(Fixtures.usbMic)

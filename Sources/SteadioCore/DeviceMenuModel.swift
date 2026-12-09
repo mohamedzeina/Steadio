@@ -48,6 +48,18 @@ public final class DeviceMenuModel {
         devices.filter { $0.canBeDefault(role) && $0.transport.isVirtual }
     }
 
+    /// Every device you can switch `role` to by hand, hardware first: what
+    /// the menu lists and what Shortcuts offers (S-65).
+    public func choices(for role: DefaultRole) -> [AudioDevice] {
+        hardware(for: role) + virtual(for: role)
+    }
+
+    /// The connected device with `uid`, if it can fill `role`. Shortcuts
+    /// keep a device's UID, so this finds it again in a later run.
+    public func device(uid: String, for role: DefaultRole) -> AudioDevice? {
+        choices(for: role).first { $0.uid == uid }
+    }
+
     /// The connected device that's currently the default for `role`.
     public func currentDevice(for role: DefaultRole) -> AudioDevice? {
         defaults[role].flatMap { uid in devices.first { $0.uid == uid } }
