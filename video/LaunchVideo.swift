@@ -284,7 +284,7 @@ struct ConnectedBanner: View {
 struct SettingsWindow: View {
     let f: Double // frames since the window appeared
 
-    static let frame = CGRect(x: 520, y: 170, width: 480, height: 380)
+    static let frame = CGRect(x: 520, y: 190, width: 480, height: 312)
 
     var body: some View {
         let tab = enter(f, Beat.rules - Beat.settings, 10) // 0: Devices, 1: Rules
@@ -372,33 +372,60 @@ struct SettingsWindow: View {
         return VStack(alignment: .leading, spacing: 10) {
             Text("Rules").font(.system(size: 15, weight: .semibold)).foregroundStyle(ink)
             Text("Rules come before your ranking.").font(.system(size: 11)).foregroundStyle(secondaryInk)
-            HStack(spacing: 10) {
-                Image(systemName: "video.fill")
-                    .font(.system(size: 13, weight: .medium))
-                    .foregroundStyle(.white)
-                    .frame(width: 30, height: 30)
-                    .background(LinearGradient(colors: [Color(hex: 0x5AA0FF), Color(hex: 0x2D6BF0)], startPoint: .top, endPoint: .bottom),
-                                in: RoundedRectangle(cornerRadius: 7, style: .continuous))
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("When Zoom is running").font(.system(size: 13)).foregroundStyle(ink)
-                    Text("Output: AirPods Pro · Input: MacBook Pro Microphone").font(.system(size: 10)).foregroundStyle(secondaryInk)
-                }
-                Spacer(minLength: 4)
-                Capsule().fill(on > 0.5 ? green : Color.black.opacity(0.09)).frame(width: 30, height: 18)
-                    .overlay(alignment: .leading) {
-                        Circle().fill(.white).frame(width: 16, height: 16)
-                            .padding(.leading, 1 + 12 * on)
-                            .shadow(color: .black.opacity(0.15), radius: 1, y: 0.5)
-                    }
+            VStack(spacing: 0) {
+                ruleRow(icon: AnyView(Image(systemName: "video.fill")
+                            .font(.system(size: 13, weight: .medium))
+                            .foregroundStyle(.white)
+                            .frame(width: 30, height: 30)
+                            .background(LinearGradient(colors: [Color(hex: 0x5AA0FF), Color(hex: 0x2D6BF0)], startPoint: .top, endPoint: .bottom),
+                                        in: RoundedRectangle(cornerRadius: 7, style: .continuous))),
+                        title: "When Zoom is running",
+                        devices: "Output: AirPods Pro · Input: MacBook Pro Microphone", on: on)
+                Divider().padding(.leading, 50)
+                ruleRow(icon: AnyView(Image(systemName: "display")
+                            .font(.system(size: 17))
+                            .foregroundStyle(Color(hex: 0x0A84FF))
+                            .frame(width: 30, height: 30)),
+                        title: "When LG Monitor is connected",
+                        devices: "Output: LG Monitor", on: 1)
             }
-            .padding(10)
             .background(RoundedRectangle(cornerRadius: 10).fill(.white))
             .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(.black.opacity(0.07), lineWidth: 0.6))
         }
     }
+
+    func ruleRow(icon: AnyView, title: String, devices: String, on: Double) -> some View {
+        HStack(spacing: 10) {
+            icon
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).font(.system(size: 13)).foregroundStyle(ink)
+                Text(devices).font(.system(size: 10)).foregroundStyle(secondaryInk)
+            }
+            Spacer(minLength: 4)
+            Capsule().fill(on > 0.5 ? green : Color.black.opacity(0.09)).frame(width: 30, height: 18)
+                .overlay(alignment: .leading) {
+                    Circle().fill(.white).frame(width: 16, height: 16)
+                        .padding(.leading, 1 + 12 * on)
+                        .shadow(color: .black.opacity(0.15), radius: 1, y: 0.5)
+                }
+        }
+        .padding(10)
+    }
 }
 
 // MARK: The world: a desktop the camera moves over
+
+/// The desktop picture: warm light in Steadio's amber, cooling to grey.
+struct Wallpaper: View {
+    var body: some View {
+        ZStack {
+            LinearGradient(colors: [Color(hex: 0xFFE2BF), Color(hex: 0xF8ECE4), Color(hex: 0xE4E5EC)],
+                           startPoint: .topLeading, endPoint: .bottomTrailing)
+            RadialGradient(colors: [Color(hex: 0xFFC98A, alpha: 0.55), .clear],
+                           center: UnitPoint(x: 0.12, y: 0.05), startRadius: 0, endRadius: 900)
+        }
+    }
+}
 
 struct World: View {
     let f: Double
@@ -410,8 +437,7 @@ struct World: View {
         let depth = f >= Beat.pick ? 0 : enter(f, Beat.settings, 26) // Settings in focus, the panel behind
 
         ZStack(alignment: .topLeading) {
-            LinearGradient(colors: [Color(hex: 0xF5F5F7), Color(hex: 0xE6E6EB)], startPoint: .top, endPoint: .bottom)
-                .frame(width: world.width, height: world.height)
+            Wallpaper().frame(width: world.width, height: world.height)
 
             if f >= Beat.settings, f < Beat.pick {
                 let t = enter(f, Beat.settings + 4, 22)
@@ -495,7 +521,7 @@ func camera(_ f: Double) -> Shot {
     let closeUp = Shot.framing(Panel.inputRow, at: CGPoint(x: 480, y: 215), scale: 2.3)
     let settings = Shot.framing(CGPoint(x: SettingsWindow.frame.midX, y: SettingsWindow.frame.midY),
                                 at: CGPoint(x: 640, y: 270), scale: 1.0)
-    let rules = Shot.framing(CGPoint(x: SettingsWindow.frame.midX, y: SettingsWindow.frame.minY + 160),
+    let rules = Shot.framing(CGPoint(x: SettingsWindow.frame.midX, y: SettingsWindow.frame.minY + 170),
                              at: CGPoint(x: 650, y: 250), scale: 1.15)
     let pick = Shot.framing(Panel.center, at: CGPoint(x: 650, y: 268), scale: 1.4)
 
@@ -610,7 +636,7 @@ struct Endcard: View {
 
     var body: some View {
         ZStack {
-            LinearGradient(colors: [.white, Color(hex: 0xF5F5F7)], startPoint: .top, endPoint: .bottom)
+            Wallpaper()
             VStack(spacing: 14) {
                 Image(nsImage: icon)
                     .resizable()
