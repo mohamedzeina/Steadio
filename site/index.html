@@ -211,13 +211,13 @@ h1 {
   .chip { transition: none; transform: none; }
 }
 
-/* demo.png is 1200 px wide: shown at 600, it's sharp on Retina screens. */
+/* The launch video is 1280 px wide: shown at 760, it's sharp on Retina screens. */
 .hero .shot {
   margin: 64px auto 0;
-  max-width: 600px;
+  max-width: 760px;
 }
 
-.shot img {
+.shot video {
   display: block;
   width: 100%;
   height: auto;
@@ -488,7 +488,8 @@ footer a { color: var(--muted); }
     <p class="count"><span class="chip" id="downloads"><span class="dot" aria-hidden="true"></span><span><strong id="downloads-n">0</strong> downloads</span></span></p>
 
     <figure class="shot">
-      <img src="demo.png" width="1200" height="900" alt="The Steadio menu showing the output and input in use and why, including a rule, then the General and Devices tabs of Settings">
+      <video src="launch.mp4" poster="launch-poster.jpg" width="1280" height="720" autoplay muted loop playsinline
+             aria-label="AirPods connect and macOS moves the mic to them; Steadio puts the Mac's mic back. Then: rank your devices once, rules for apps and displays, and your picks win."></video>
     </figure>
   </div>
 

@@ -10,6 +10,9 @@ on:
       - site/**
       - Design/logo-256.png
       - Design/demo.png
+      - Design/launch.mp4
+      - Design/launch-poster.jpg
+      - Design/launch.gif
       - .github/workflows/site.yml
   workflow_dispatch:
 
@@ -31,12 +34,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # The icon and demo live in Design/; copy them in rather than keep
+      # The icon, demo and launch video live in Design/; copy them in rather than keep
       # a second copy in the repository.
       - name: Assemble
         run: |
           mkdir -p _site
           cp site/index.html Design/logo-256.png Design/demo.png _site/
+          cp Design/launch.mp4 Design/launch-poster.jpg Design/launch.gif _site/
 
       - uses: actions/upload-pages-artifact@v3
         with:
